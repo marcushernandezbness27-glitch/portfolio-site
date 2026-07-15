@@ -1,0 +1,61 @@
+name = "marcus-hq"
+main = "src/index.tsx"
+compatibility_date = "2025-06-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Custom domain (purchased 2026-07-14 via Cloudflare Registrar).
+routes = [
+  { pattern = "marcushq.buzz", custom_domain = true },
+  { pattern = "www.marcushq.buzz", custom_domain = true },
+]
+
+[vars]
+# Single source of truth for the site's base URL. When Marcus buys the custom
+# domain, change this one value — OG tags, canonicals, sitemap, and email
+# links all derive from it.
+BASE_URL = "https://marcushq.buzz"
+SITE_NAME = "Marcus Hernandez"
+SENDER_EMAIL = "no-reply@marcushq.buzz"
+# GitHub account whose repos are synced into the Work index (topic-flagged).
+GITHUB_USER = "marcushernandezbness27-glitch"
+APP_ENV = "development"
+GTM_CONTAINER_ID = "GTM-TTFVC893"
+
+# Secrets (set via `wrangler secret put`, never here):
+#   RESEND_API_KEY   — transactional email (double opt-in, magic links)
+#   ADMIN_TOKEN      — bootstrap token for /admin until magic-link auth lands
+#   GITHUB_TOKEN     — optional, raises GitHub API rate limits for repo sync
+
+# Static assets: case-study screenshots/videos under public/. Requests that
+# match an asset path are served directly; everything else hits the Worker.
+[assets]
+directory = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "marcus_hq"
+database_id = "af1cd7ec-b7de-4673-8843-8d90217d8a3c"
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "ba16dacaffa34c8396cc0088b77798ad"
+
+# Self-instrumented page-view/event counts (historical). Free, unlimited-ish,
+# queried via the SQL API from the admin dashboard and public metrics strip.
+[[analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "marcus_hq_events"
+
+# Real-time active-visitor counter (heartbeat-based).
+[[durable_objects.bindings]]
+name = "VISITORS"
+class_name = "VisitorRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["VisitorRoom"]
+
+# Hourly GitHub repo sync (topic `portfolio` = shown, `portfolio-featured` = pinned).
+[triggers]
+crons = ["0 * * * *"]
