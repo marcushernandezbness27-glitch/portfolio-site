@@ -30,6 +30,74 @@ export type CaseStudy = {
 
 export const CASE_STUDIES: CaseStudy[] = [
   {
+    slug: "stellapura-payroll",
+    title: "Commission Payroll Engine on Cloudflare Workers — Real-Money Payroll Automation",
+    service: "data-engineering",
+    role: "Sole engineer (architecture, backend, frontend, integrations) — contracted",
+    stack: ["TypeScript", "Cloudflare Workers", "Hono", "D1", "Durable Objects", "BigQuery", "ADP WorkMarket"],
+    problem: [
+      "A sales organization paid weekly commissions to agents based on sales data pulled from a third-party CRM, run through a multi-tier rate table (category × item × role, with holdback percentages and leadership-chain overrides), then disbursed through a payments processor. The process existed as a fragile manual workflow: spreadsheets, one person's institutional knowledge of the rate rules, and no audit trail when a number looked wrong three weeks later.",
+      "The brief: replace it with a system that runs the same calculation automatically every week, lets non-engineers safely change the rate rules, and produces a record of exactly why every agent was paid what they were paid.",
+    ],
+    built: [
+      "Full payroll pipeline as a single Cloudflare Workers app (Hono): admin dashboard, agent self-service portal, public onboarding flow, and the weekly calculate → submit engine",
+      "Declarative JSON rate-table engine — Workers disable eval/new Function, so rate logic is data interpreted by one fixed, reviewed engine, not uploaded code",
+      "Compare-and-swap payment claims that close the double-disbursement window before any call to the real payments processor",
+      "Change-detection sync against stored sales history that synthesizes cancellation/clawback events automatically, without teaching the rate engine what \"history\" is",
+      "Idempotent handling of Cloudflare's at-least-once cron delivery, keyed on the computed payroll period window",
+      "Live run console: a Durable Object streams each payroll run's logs over WebSocket to the admin dashboard while it executes",
+      "BigQuery analytics sync via Workload Identity Federation — no long-lived service-account key, since the org disables key creation by policy",
+    ],
+    diagram: `Cron (Thu 16:00 UTC) ──► scheduled.ts (idempotent period check)
+                              │
+                              ▼
+                    syncSalesForPeriod ──► SaraPlus CRM (SOAP)
+                    diff vs sales_history      new / changed / cancelled
+                              │
+                              ▼
+                    Rate Engine (declarative JSON, no eval)
+                              │
+                              ▼
+                    submitPayroll (CAS claim) ──► ADP WorkMarket (real-money)
+                              │
+                              ▼
+                    LogRoom (Durable Object) ──► live WebSocket ──► Admin Dashboard`,
+    figures: [
+      { kind: "image", src: "/case-studies/stellapura-payroll/architecture.png", caption: "System architecture — entry points, Worker pipeline, D1/KV/Durable Object data layer, and external integrations" },
+    ],
+    decisions: [
+      {
+        heading: "Rate rules without running untrusted code",
+        body: "The ask was \"let admins change commission rates without a deploy.\" On Workers, a scripting sandbox isn't on the table — and it's the wrong tool anyway, since you don't want admins debugging JavaScript. Rate logic is instead a declarative JSON config (rate per category/item/role, holdback percentage, override splits) read by one fixed, code-reviewed interpreter. A new config must be replayed against the most recent real payroll run and reviewed before it can be promoted from validated to active.",
+      },
+      {
+        heading: "CAS-based double-disbursement prevention",
+        body: "Workers are stateless — a retried run or two concurrent admin requests could both read status = \"created\" for the same payment and call the payment processor independently, causing a double real-money payout with no clawback. A compare-and-swap write against payments.status happens before any call to ADP; a caller that loses the claim returns without ever touching the payment processor.",
+      },
+      {
+        heading: "Tracking cancellations without teaching the engine history",
+        body: "The CRM source filters by last_updated, not order_date, so a sale that keeps reappearing would be re-commissioned on every run it shows up in. A sync service diffs each fetch against stored sales history and synthesizes a cancellation event for anything that disappeared or changed state — the rate engine just sees a flat list of sales and never needs its own clawback logic.",
+      },
+      {
+        heading: "Integrations that fail safe, not silent",
+        body: "Every external dependency — CRM, payments processor, email — sits behind an interface with a deterministic stub and a real implementation, each gated by its own environment flag so enabling one can never accidentally activate another. The payments integration additionally has a sandbox/real toggle independent of that flag. The entire flow could be built and demoed end-to-end with zero external credentials, long before real CRM or payments sandbox access was in hand.",
+      },
+    ],
+    result:
+      "A weekly payroll run that used to take a person most of a day now runs unattended on a cron trigger, with a live log stream for anyone who wants to watch it happen. Rate changes are reviewable, replayable, and reversible — no deploy, no code risk. Every commission, holdback, and clawback traces back to a stored sales-history diff, auditable months later.",
+    gaps: [
+      "SaraPlus CRM integration is a best-effort SOAP client — written but unverified against a live production response.",
+      "ADP WorkMarket integration is sandbox-verified; flipping to real production payments is a deliberate admin action, gated separately from the \"is this integration real\" flag.",
+      "Client name and account-identifying details are omitted from all public materials — figures and examples are illustrative of the architecture, not exact production values.",
+    ],
+    footnote: "Built as the contracted engineer for a real commission-based sales organization. Client name and account-identifying details omitted.",
+    links: [
+      { label: "Case study source (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/stellapura-payroll-public" },
+      { label: "Live demo", url: "https://stellapura-edge.alexneborachkoupwork.workers.dev" },
+      { label: "Analytics dashboard", url: "https://datastudio.google.com/reporting/cfc1fd44-2fdf-43f2-8835-16e3c758b88d/page/L101F" },
+    ],
+  },
+  {
     slug: "stellapura-gtm-ga4",
     title: "GTM + GA4 Conversion Tracking — Stellapura Agent Portal",
     service: "tracking-revops",
@@ -391,6 +459,212 @@ banner choice ──► consent update ──► tags fire
     footnote: "Built as a portfolio demonstration of Google Sheets + Apps Script CRM automation.",
     links: [
       { label: "Script source + writeup (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/sheets-crm-demo" },
+    ],
+  },
+  {
+    slug: "retell-ghl-voice-agent",
+    title: "Voice AI ↔ CRM Calendar Integration — Retell + GoHighLevel",
+    service: "voice-ai",
+    role: "Sole builder (Worker architecture, GHL API client, Retell function schema, test suite)",
+    stack: ["Retell AI", "Cloudflare Workers", "Hono", "TypeScript", "GoHighLevel Calendar API", "Vitest"],
+    problem: [
+      "Voice AI agents are easy to demo in isolation — a scripted conversation with no real backend. The harder, more valuable problem is wiring a voice agent to a business's actual CRM so it can check real availability and create real appointments, not just talk about doing so.",
+    ],
+    built: [
+      "A Cloudflare Worker exposing check-availability and book-appointment as Retell custom functions",
+      "check-availability parses GHL's day-bucketed free-slots response and caps what's spoken back to 5 slots — an agent reading 40 options aloud is unusable",
+      "book-appointment creates the contact and books the appointment in one GHL call, failing loud (not silently) on conflicts",
+      "A full Retell agent prompt + custom-function JSON schema, written as a copy-paste setup",
+      "A unit test suite (6/6 passing) mocking GHL's HTTP responses to verify request construction, slot-capping, validation, and error handling",
+    ],
+    diagram: `Caller ─► Retell voice agent (web-call widget)
+   ├─ check_availability ─► Worker ─► GHL GET /free-slots   (verified LIVE — public endpoint, no auth)
+   └─ book_appointment    ─► Worker ─► GHL POST /appointments (unit-tested; live write pending a token)`,
+    decisions: [
+      {
+        heading: "Retell calls the Worker, not the other way around",
+        body: "GHL credentials stay entirely server-side, never exposed to Retell or the client. Retell's custom-function mechanism is built for exactly this: the agent calls a URL with structured parameters and gets structured JSON back.",
+      },
+      {
+        heading: "An unplanned live-verification finding",
+        body: "The assumption going in was that both GHL endpoints needed a valid Private Integration token, and an expired trial would block all live verification. That was wrong for the read side: GHL's free-slots endpoint requires no authentication at all — it's intentionally public, since booking widgets embedded on client websites need to show availability to anonymous visitors. A direct request against the real Calendar ID returned real, current slot data with zero credentials, while a garbage calendar ID correctly 404'd — confirming the result wasn't cached or generic.",
+      },
+      {
+        heading: "Booking failures fail loud, not silent",
+        body: "The book-appointment endpoint returns { booked: false, error } rather than throwing on a GHL error (e.g. a slot taken between the availability check and the booking call — a real race condition in any scheduling system). The agent prompt explicitly instructs it not to claim success if the function call errored.",
+      },
+    ],
+    result:
+      "check-availability is verified against the real, live GHL API — not mocked. book-appointment is unit-tested (6/6 passing) against the documented API shape but not yet exercised live, since it's a write operation that correctly requires a valid token the expired trial no longer provides.",
+    gaps: [
+      "book-appointment not yet verified against a live account — the one piece of this integration still genuinely unverified, and disclosed as such rather than assumed to work.",
+      "No live Retell test call yet — the agent prompt and function schema are written to spec but haven't been exercised in an actual voice call.",
+      "30-minute slot duration is hardcoded to the specific calendar this was built against; no transcript-to-CRM-notes pipeline; timezone defaults to a hardcoded value rather than the caller's actual timezone.",
+    ],
+    footnote: "Built as portfolio evidence for voice AI + CRM integration work. The honest scope here — one endpoint live-verified, one pending a token — reflects a real constraint, not corner-cutting.",
+    links: [
+      { label: "Repo (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/retell-ghl-integration" },
+    ],
+  },
+  {
+    slug: "airtable-freelance-ops",
+    title: "Airtable Operational Database — Freelance Ops",
+    service: "automation",
+    icon: "cs-airtable",
+    role: "Sole builder (schema design, rollup/lookup chains, automations, Interface, scoring logic)",
+    stack: ["Airtable", "Airtable Automations", "Interface Designer", "Airtable Scripting (JS)"],
+    problem: [
+      "Airtable is one of the highest-volume tool categories on Upwork, but showing real fluency requires more than a flat table — linked-record architecture, computed fields chaining across tables, native automation logic, and a client-facing view a non-Airtable-user could actually operate.",
+    ],
+    built: [
+      "A 4-table linked base — Clients → Projects → Tasks / Invoices — modeling a real freelance operation's pipeline",
+      "A rollup two hops deep: Clients.Total Invoiced rolls up Projects.Total Invoiced, which itself rolls up Invoices.Amount",
+      "A chained lookup: Tasks.Client surfaces the client a task belongs to, reaching through the Project link even though Tasks never links to Clients directly",
+      "3 native Automations: Billing status auto-creates a linked invoice; 100% task completion auto-updates project status; an overdue invoice sends an email notification",
+      "An Interface dashboard across 4 table-scoped groups: KPI numbers, an Overdue Tasks list, and two Kanban boards (Tasks by status, Projects by pipeline stage)",
+      "A composite Priority Score per task, live-updating via a formula/rollup/lookup chain",
+    ],
+    diagram: `Clients ──< Projects ──< Tasks
+                  │
+                  └──< Invoices
+
+Tasks.Priority Score = SWITCH(Priority,"Low",1,"Medium",2,"High",3)
+                      + MIN(Project's max Invoice.Days Overdue / 7, 3)`,
+    figures: [
+      { kind: "image", src: "/case-studies/airtable-freelance-ops/base.png", caption: "Tasks table: Priority Score field live-updating via the formula/rollup/lookup chain — 3.1 on tasks under the overdue-billing project vs. 2.0/3.0 elsewhere" },
+      { kind: "image", src: "/case-studies/airtable-freelance-ops/automations.png", caption: "The 3 native Automations — Billing → auto-create invoice, shown with its Create Record action configured against the triggering Project's Budget field" },
+      { kind: "image", src: "/case-studies/airtable-freelance-ops/dashboard1.png", caption: "Interface dashboard, Invoices + Clients groups — the corrected 'Overdue Invoice Value' label after catching that it wasn't actually measuring all open (non-Paid) value" },
+      { kind: "image", src: "/case-studies/airtable-freelance-ops/dashboard2.png", caption: "Overdue Tasks list and the Tasks Kanban board, grouped by status" },
+      { kind: "image", src: "/case-studies/airtable-freelance-ops/dashboard3.png", caption: "Projects group: KPI numbers, table, and the Projects Kanban — all 4 pipeline stages including Complete" },
+    ],
+    decisions: [
+      {
+        heading: "The Scripting pivot: a live plan-gate, handled honestly",
+        body: "The original plan was a JavaScript script computing each task's priority score by pulling all invoices, grouping max overdue-days per project, and combining that with the task's own priority weight. Partway through building, Airtable gated both scripting surfaces — the standalone Scripting extension and the Automation 'Run script' action — behind a Team-plan upgrade, which wasn't the case when this build was planned. Rather than pay for a plan to run one script, the same logic was rebuilt as a formula/rollup/lookup chain: a Projects rollup (MAX) over linked Invoices' Days Overdue, a Tasks lookup surfacing that value, and a Tasks formula combining it with the priority weight. This updates instantly with no schedule or run quota, and works on the Free plan — arguably the better production choice. The JS version is kept in the repo as evidence of the scripting approach.",
+      },
+      {
+        heading: "Interface groups are table-scoped, not free-form",
+        body: "Airtable's Interface Designer binds each group to a single table — there's no free-form canvas mixing fields from every table. A dashboard spanning Invoices, Clients, Tasks, and Projects required four separate groups stacked on one page, each configured against its own table.",
+      },
+      {
+        heading: "KPIs matched to what they're named, not just what's easy to compute",
+        body: "An early 'Open Invoice Value' KPI turned out to equal the Overdue total exactly — the filter was Status = Overdue, not Status is not Paid as the label implied. Caught by checking the number against the underlying data, not by trusting it rendered without error. Fixed by relabeling to Overdue Invoice Value to match what the filter actually measures, rather than loosening the filter to chase the original label.",
+      },
+    ],
+    result:
+      "A live Airtable base with real linked-record architecture, automations verified by triggering them and watching the expected record appear, a working Interface dashboard, and a composite scoring field that visibly differentiates two same-priority tasks based on real billing status (3.0 vs. 3.1 in testing — a deliberately small nudge, not an override, capping at +3 only after roughly three weeks overdue).",
+    gaps: [
+      "No click-through live link to the base or Interface — both Airtable's 'publish to web' for Interfaces and shared base views are gated behind a paid plan, discovered the same session as the Scripting gate. Evidence above is direct screenshots of the real base and dashboard, not a live demo a visitor can click into themselves.",
+      "The JavaScript script was written but not executed live, for the same plan-gate reason — the formula-chain equivalent running in the base is functionally identical for this use case.",
+      "Sample data is synthetic, consistent with the other spreadsheet/CRM demos in this portfolio. No API or external-system integration — this base is self-contained.",
+    ],
+    footnote: "Built as portfolio evidence for Airtable database architecture, automation, and interface design work.",
+    links: [
+      { label: "Repo (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/airtable-freelance-ops" },
+    ],
+  },
+  {
+    slug: "dbt-stellapura-warehouse",
+    title: "dbt Warehouse Layer on Real Production BigQuery Data",
+    service: "data-engineering",
+    icon: "cs-dbt",
+    role: "Sole builder (source declaration, staging/mart modeling, tests, keyless CI)",
+    stack: ["dbt Core", "dbt-bigquery", "BigQuery", "GitHub Actions", "Workload Identity Federation"],
+    problem: [
+      "dbt is close to a mandatory skill for any BigQuery/Snowflake/Redshift warehouse job — nearly every modern analytics-engineering posting lists it, and without it, real pipeline experience can't be converted into an analytics-engineering proposal. The Stellapura payroll Worker already writes real payroll data into BigQuery on every run; what was missing was the modeling layer on top — the difference between 'data lands in BigQuery' and 'the data is modeled, tested, and documented.'",
+    ],
+    built: [
+      "Source declarations for the two real production tables (payroll_runs, agent_commissions) with column-level documentation of exactly what the Worker's own code writes",
+      "Staging models — type/unit cleanup only (cents to currency units)",
+      "Mart models: fct_payroll_runs (recomputes each run's total from its own commission lines as a real cross-check), fct_agent_commissions (denormalized for analyst queries), dim_agents (a degenerate dimension, disclosed as such)",
+      "Tests on primary keys and required columns, run as part of dbt build",
+      "Keyless CI — a scheduled GitHub Actions workflow authenticating via Workload Identity Federation (no key file, ever), publishing generated docs to GitHub Pages",
+    ],
+    diagram: `stellapura_analytics (raw, written by the Worker on every payroll run)
+  ├── payroll_runs        ← event log: one row per lifecycle stage
+  └── agent_commissions   ← event log: one row per (run, agent) per stage
+            │
+            ▼  dbt staging — dedupe to latest row per natural key
+  stg_payroll_runs, stg_agent_commissions
+            │
+            ▼  dbt marts
+  fct_payroll_runs   (recomputed total vs. recorded total — cross-check)
+  fct_agent_commissions
+  dim_agents`,
+    decisions: [
+      {
+        heading: "A real duplicate-write bug, found by the first live run — not a synthetic demo",
+        body: "The first dbt build against the real dataset failed a uniqueness test: 13 of 32 raw payroll_runs rows were duplicates. Investigating with a direct BigQuery query (not just re-running and hoping) found two layered causes: the Worker intentionally writes a row at each lifecycle stage (calculated, then submitted) — so payroll_id was never meant to be unique in the raw table — plus at least one genuine best-effort-write duplicate consistent with the Worker's own code comments about retry behavior. The same event-log pattern in agent_commissions was more dramatic: one run had 15 rows per agent from retry activity, and naively summing amounts without deduplicating produced recomputed totals roughly double the recorded totals for most runs.",
+      },
+      {
+        heading: "Deduplicate in staging, not in every mart that needs it",
+        body: "Fixed with row_number() ... qualify rn = 1 window functions, placed in the staging models rather than repeated in each mart — both fct_payroll_runs and its own cross-check against agent_commissions need clean data, and any future mart built on these sources inherits it automatically instead of needing to remember the same fix.",
+      },
+      {
+        heading: "Reusing the Worker's own keyless-auth posture, not inventing a new one",
+        body: "The GCP project disables service-account key creation by policy — the same reason the Stellapura Worker itself uses Workload Identity Federation for its BigQuery sync. The CI workflow here follows the same posture: a dedicated, least-privilege service account (not the Worker's own SA), federated via a GitHub-Actions-specific WIF provider restricted to this one repo by attribute condition. No JSON key exists anywhere in this project.",
+      },
+    ],
+    result:
+      "After the dedup fix: 18/18 tests pass. 32 raw payroll_runs rows correctly collapse to 16 real payroll runs; 485 raw agent_commissions rows collapse to 57 real commission lines across 9 agents. Every one of the 16 runs' recomputed total matches the Worker's recorded total exactly — a genuine confirmation the rate engine's math is internally consistent down to the individual commission line, which the raw duplicate data had been masking. CI is verified live end-to-end: BigQuery table timestamps confirm the GitHub Actions run actually executed dbt via Workload Identity Federation, and the docs site publishes automatically.",
+    gaps: [
+      "dim_agents is a degenerate dimension, not sourced from a real agents master table — Stellapura's actual agent records live in the Worker's D1 database, not exported to BigQuery.",
+      "Weekly schedule, not incremental models — all models are full-refresh tables; a larger dataset would warrant incremental materialization.",
+      "No Looker Studio layer built on the new mart tables yet — Stellapura's existing Looker Studio dashboard wasn't rebuilt against them as part of this project.",
+    ],
+    footnote: "Built as portfolio evidence for analytics-engineering / dbt work, on real Stellapura payroll infrastructure — not a synthetic dataset.",
+    links: [
+      { label: "Repo (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/dbt-stellapura-warehouse" },
+      { label: "Live docs site", url: "https://marcushernandezbness27-glitch.github.io/dbt-stellapura-warehouse/" },
+    ],
+  },
+  {
+    slug: "spa-tracking-history-change",
+    title: "SPA-Aware Tracking — History Change Triggers + HIPAA-Conscious Analytics",
+    service: "tracking-revops",
+    icon: "cs-consent",
+    role: "Sole builder (SPA, GTM configuration, verification)",
+    stack: ["Vanilla JS", "Cloudflare Workers", "Google Tag Manager", "GA4", "History API"],
+    problem: [
+      "GTM's default All Pages trigger is a page-load listener — it fires once, on the initial load, and never again for the rest of the session on any client-side-routed site (React Router, Vue Router, or a hand-rolled router). A GTM setup built without accounting for this silently under-reports every session to one pageview, no matter how many routes the visitor actually saw. This is a broad gap affecting any modern JS-framework site, surfaced here via a healthcare-adjacent job posting that named it explicitly alongside a request for HIPAA-conscious analytics practices.",
+    ],
+    built: [
+      "A minimal client-side-routed site — 4 routes navigated entirely via history.pushState(), zero full page reloads after the first visit",
+      "A GTM History Change trigger — the built-in listener that patches pushState/replaceState/popstate specifically to catch this navigation",
+      "A virtual pageview GA4 event tag bound to that trigger, using GTM's built-in Page Path/Page URL variables — these read window.location directly, already correct on every history change with no custom dataLayer code needed for the pageview itself",
+      "A real SPA-aware conversion: submitting the demo's contact form pushes a genuine contact_form_submit dataLayer event before navigating to a /thank-you route",
+      "A HIPAA-conscious analytics reference framework — explicit that GA4 is not BAA-covered, and that 'HIPAA-conscious' means engineering PHI out of events entirely, not claiming compliance",
+    ],
+    diagram: `pushState navigation (no full page load after first visit)
+  ├─ gtm.historyChange fires ─► History Change trigger
+  │     └─► GA4 virtual pageview (page_path from built-in Page Path var)
+  └─ form submit ─► dataLayer.push('contact_form_submit')
+        └─► GA4 conversion event — the one action that DOES need custom code`,
+    decisions: [
+      {
+        heading: "The built-in variables update automatically — most of the fix needs no custom code",
+        body: "The instinct is to write custom JavaScript pushing a dataLayer event with the new path on every route change. Unnecessary for the pageview half: GTM's Page Path/Page URL variables already read live window.location, and History Change already fires on every pushState call. The only custom dataLayer.push in this demo is for the form-submit conversion — an action that isn't a URL change and has no built-in trigger to catch it.",
+      },
+      {
+        heading: "Conversions still need a real dataLayer event; pageviews don't",
+        body: "Navigation tracking on an SPA is largely a GTM-configuration problem (History Change trigger + built-in variables). Action tracking (form submits, clicks, in-page state changes) still requires the site to push a custom event, exactly as on a traditional multi-page site. Conflating the two leads to under-instrumented conversions or unnecessary code duplicating what History Change already provides for free.",
+      },
+      {
+        heading: "HIPAA-conscious means engineering PHI out, not claiming GA4 is compliant",
+        body: "GA4 is not covered by a HIPAA BAA in the general case, and no tag configuration changes that. The companion document is honestly scoped to structural PHI exclusion (no user-entered content in event parameters, no identifiers in URL paths, query-parameter exclusion, Restricted Data Processing, Google Signals off) — not a compliance claim. Overclaiming this specific point would be actively misleading to a healthcare client.",
+      },
+    ],
+    result:
+      "Verified live in both GTM Preview and GA4 DebugView: navigating Home → Services → Pricing → Contact fires a distinct page_view event on each route change with the correct page_path/page_location parameters, confirmed by inspecting each event's parameters directly. Submitting the contact form fires contact_form_submit before the /thank-you route's own virtual pageview. A plain All Pages trigger would have captured exactly one pageview across this entire session.",
+    gaps: [
+      "No consent mode implemented on this specific demo — the pattern is documented and already live on marcushq.buzz; not duplicated here since this demo's sole purpose is isolating the History Change mechanism.",
+      "The HIPAA-conscious document is a reference framework, not an implemented example on a real healthcare site — no real healthcare client's data flows have been reviewed under it.",
+      "Single SPA router pattern tested — a hand-rolled pushState router. Framework routers (React/Vue) ultimately call the same History API, so the GTM-side fix transfers directly, but framework-specific quirks aren't tested here.",
+    ],
+    footnote: "Built as portfolio evidence for GTM/GA4 tracking on client-side-routed sites, surfaced via a healthcare-adjacent job posting that named SPA tracking and HIPAA-conscious analytics together.",
+    links: [
+      { label: "Live demo", url: "https://spa-tracking-demo.marcushernandezbness27.workers.dev" },
+      { label: "Repo (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/spa-tracking-demo" },
     ],
   },
   {

@@ -94,14 +94,43 @@ export const PROJECTS: Project[] = [
     chips: ["Google Sheets", "Apps Script", "Data Validation"],
     repo: `${GITHUB_BASE}/sheets-crm-demo`,
   },
+  {
+    slug: "retell-ghl-integration",
+    name: "retell-ghl-integration",
+    blurb:
+      "Voice AI agent (Retell) wired to a GoHighLevel calendar via a Cloudflare Worker: checks real availability, books appointments. Availability-checking verified live against the real GHL API; booking (a write operation) is unit-tested and pending a valid token.",
+    chips: ["Retell AI", "Cloudflare Workers", "GoHighLevel", "Vitest"],
+    repo: `${GITHUB_BASE}/retell-ghl-integration`,
+  },
+  {
+    slug: "airtable-freelance-ops",
+    name: "airtable-freelance-ops",
+    blurb:
+      "Linked Airtable base (Clients→Projects→Tasks/Invoices) with a two-hop chained rollup, chained lookup, 3 native automations, a 4-group Interface dashboard, and a live-updating composite task-priority score.",
+    chips: ["Airtable", "Automations", "Interface Designer"],
+    repo: `${GITHUB_BASE}/airtable-freelance-ops`,
+  },
+  {
+    slug: "dbt-stellapura-warehouse",
+    name: "dbt-stellapura-warehouse",
+    blurb:
+      "dbt warehouse layer on real production BigQuery data from the Stellapura payroll Worker — staging/mart models, a real duplicate-write bug found and fixed on the first live run, and keyless CI via Workload Identity Federation with an auto-published docs site.",
+    chips: ["dbt Core", "BigQuery", "GitHub Actions", "Workload Identity Federation"],
+    repo: `${GITHUB_BASE}/dbt-stellapura-warehouse`,
+    live: [{ label: "Live docs site", url: "https://marcushernandezbness27-glitch.github.io/dbt-stellapura-warehouse/" }],
+  },
+  {
+    slug: "spa-tracking-demo",
+    name: "spa-tracking-demo",
+    blurb:
+      "Client-side-routed demo site showing why GTM's All Pages trigger misses SPA navigation, fixed with a History Change trigger + built-in Page Path/URL variables. Includes a HIPAA-conscious analytics reference framework — explicit that GA4 isn't BAA-covered.",
+    chips: ["Vanilla JS", "Google Tag Manager", "GA4", "History API"],
+    repo: `${GITHUB_BASE}/spa-tracking-demo`,
+    live: [{ label: "Live demo", url: "https://spa-tracking-demo.marcushernandezbness27.workers.dev" }],
+  },
 ];
 
 export const CURRENTLY_BUILDING = [
-  {
-    name: "Retell AI voice agent ↔ GHL calendar",
-    blurb:
-      "Voice agent that checks real calendar availability and books appointments via a Cloudflare Worker middleware. In progress — not yet shipped.",
-  },
   {
     name: "This site",
     blurb:

@@ -131,6 +131,28 @@ export function ServiceIcon({ slug }: { slug: string }) {
         </g>
       ),
     },
+    "cs-airtable": {
+      color: "var(--warn)",
+      svg: (
+        <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M32 8l24 10-24 10L8 18z" />
+          <path d="M8 18v20l24 10V28" />
+          <path d="M56 18v20L32 48" />
+        </g>
+      ),
+    },
+    "cs-dbt": {
+      color: "var(--accent)",
+      svg: (
+        <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="8" y="8" width="16" height="16" rx="3" />
+          <rect x="24" y="32" width="16" height="16" rx="3" />
+          <rect x="40" y="8" width="16" height="16" rx="3" />
+          <path d="M16 24v8M32 24v8M48 24v8" />
+          <path d="M16 32h16M32 16h16" />
+        </g>
+      ),
+    },
   };
   const icon = icons[slug];
   if (!icon) return null;
@@ -331,11 +353,11 @@ export function WorkPage(props: { projects: Project[]; caseStudies: CaseStudyRef
 export function ServicesPage(props: { areas: ServiceArea[]; projects: Project[] }) {
   // Map each service area to supporting evidence from real projects.
   const evidence: Record<string, string[]> = {
-    "data-engineering": ["stellapura-payroll", "salon-freedom-pipeline"],
+    "data-engineering": ["stellapura-payroll", "salon-freedom-pipeline", "dbt-stellapura-warehouse"],
     "bi-dashboards": ["powerbi-dashboards", "excel-sheets-demo", "sheets-crm-demo"],
-    "automation": ["make-invoice-automation", "ghl-webinar-funnel", "salon-freedom-pipeline"],
+    "automation": ["make-invoice-automation", "ghl-webinar-funnel", "salon-freedom-pipeline", "airtable-freelance-ops"],
     "tracking-revops": ["gtm-conversion-tracking"],
-    "voice-ai": [],
+    "voice-ai": ["retell-ghl-integration"],
   };
   const bySlug = new Map(props.projects.map((p) => [p.slug, p]));
   return (
@@ -352,13 +374,16 @@ export function ServicesPage(props: { areas: ServiceArea[]; projects: Project[] 
                 <ServiceIcon slug={a.slug} />
                 <h3>{a.title}</h3>
                 <p>{a.blurb}</p>
-                {a.status === "building" ? (
-                  <div class="chips"><span class="chip building">currently building — no shipped evidence yet</span></div>
-                ) : (
+                {links.length > 0 ? (
                   <div class="links">
                     {links.map((p) => <a href={p.repo}>{p.name} →</a>)}
                   </div>
-                )}
+                ) : a.status === "building" ? (
+                  <div class="chips"><span class="chip building">currently building — no shipped evidence yet</span></div>
+                ) : null}
+                {a.status === "building" && links.length > 0 ? (
+                  <div class="chips"><span class="chip building">code complete, unit-tested — live verification pending</span></div>
+                ) : null}
               </article>
             );
           })}
