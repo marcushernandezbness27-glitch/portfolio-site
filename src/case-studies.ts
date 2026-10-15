@@ -423,7 +423,7 @@ Dashboard 2:  GA4 native connector ── Data control ── viewer's own prope
     figures: [
       { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d1_page2_paid.png", caption: "Dashboard 1, Paid Advertising: CRM-verified CPL and CRM ROAS next to platform ROAS, by campaign, with a Tracking Gap column (simulated data, labelled)" },
       { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d1_page3_summary.png", caption: "Dashboard 1, Summary / ROI: plan vs actual bullets, weekly paid vs organic lead mix, pipeline by stage, won revenue by platform" },
-      { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d1_page1_website_search.png", caption: "Dashboard 1, Website & Search: the real consent gap (9,180 server-side page views vs 91 consented GA4 views), with GA4 landing pages and the Search Console block (verified Oct 12, still populating)" },
+      { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d1_page1_website_search.png", caption: "Dashboard 1, Website & Search: the real consent gap (9,180 server-side page views vs 91 consented GA4 views), with GA4 landing pages and the Search Console block (connected, but empty because the site has no Google search visibility yet)" },
       { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d2_page1_traffic.png", caption: "Dashboard 2, GA4 agency template: Traffic Overview on Google's public demo property, with the data control (top left) that swaps in a client's own property" },
       { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d2_page2_acquisition.png", caption: "Dashboard 2, Acquisition: Platform Group × Traffic Type on the demo store, with the raw source / medium table alongside so a client can audit why each session landed in its bucket. Grouped tables use key events per session, not GA4's pre-computed rate" },
       { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d2_page3_events.png", caption: "Dashboard 2, Events & Conversions: driven by GA4 Key events, so each client's own conversions appear after the swap. No property-specific event names" },
@@ -459,7 +459,7 @@ Dashboard 2:  GA4 native connector ── Data control ── viewer's own prope
     gaps: [
       "The Google Ads, CRM and targets layers are simulated. No ad account is spending yet. The data is realistic in shape, but no business decision was made from it.",
       "marcushq.buzz traffic is small and GA4 runs under consent mode v2 (default denied), so the real GA4 pages undercount true traffic. The consent-gap panel quantifies this rather than fixing it.",
-      "Search Console was only verified on Oct 12, 2026. As of Oct 15 the connector still returns zero impressions, so the search block is empty until data populates.",
+      "The Search Console block is connected and working but shows zero: Search Console only records an impression when a page appears in someone's Google results, and this site has had no SEO work yet (verified Oct 12, 2026). Search visibility is a separate, planned technical-SEO build; the block fills as soon as real impressions exist.",
       "The YouTube Paid bucket is unverified with real ads. With Google Ads auto-tagging, GA4 may attribute YouTube ads to google / cpc regardless of UTMs.",
       "Plan vs Actual compares totals with no days-elapsed pacing, so a partial current month reads as under target.",
     ],
