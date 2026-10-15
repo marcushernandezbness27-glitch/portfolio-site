@@ -187,6 +187,21 @@ app.get("/api/metrics/history", async (c) => {
   });
 });
 
+// Full per-day, per-path history as CSV, so Google Sheets can pull it with
+// =IMPORTDATA() and feed the Looker Studio consent-gap panel (server-side
+// page views vs consented GA4 sessions). Same bot-filtered counts as above.
+app.get("/api/metrics/daily.csv", async (c) => {
+  const rows = await c.env.DB.prepare(
+    "SELECT day, path, n FROM pageview_daily ORDER BY day, path"
+  ).all<{ day: string; path: string; n: number }>();
+  const esc = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const csv = ["date,path,server_page_views", ...rows.results.map((r) => `${r.day},${esc(r.path)},${r.n}`)].join("\n") + "\n";
+  return c.body(csv, 200, {
+    "Content-Type": "text/csv; charset=utf-8",
+    "Cache-Control": "public, max-age=3600",
+  });
+});
+
 // ---------- public pages ----------
 
 app.get("/", async (c) => {

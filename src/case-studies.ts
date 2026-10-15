@@ -393,6 +393,83 @@ banner choice ──► consent update ──► tags fire
       { label: "Script source + writeup (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/sheets-crm-demo" },
     ],
   },
+  {
+    slug: "looker-studio-marketing-roi",
+    title: "Multi-Source Marketing ROI Reporting in Looker Studio + a Reusable GA4 Client Template",
+    service: "bi-dashboards",
+    role: "Sole builder (data model, mock data generator, calculated fields, report design, verification)",
+    stack: ["Looker Studio", "GA4", "Google Search Console", "Google Sheets", "Node.js"],
+    problem: [
+      "Marketing reporting usually fails in one of two ways. First, platform numbers stand in for business numbers: Google Ads reports conversions and a ROAS built on an assumed lead value, while the CRM knows how many of those were real, deduplicated leads and what revenue they closed. The two disagree, and nobody sees it because they live in different tools.",
+      "Second, agencies rebuild the same GA4 report for every client, and the channel breakdown changes each time because everyone tags links differently. These two reports address one failure each, plus the tagging convention that keeps the second honest.",
+    ],
+    built: [
+      "Dashboard 1: a 3-page multi-source ROI report (Website & Search, Paid Advertising, Summary/ROI) over 6 data sources and 2 blends. GA4 + Search Console are real marcushq.buzz data; the Google Ads, CRM and targets layers are simulated and labelled on every page",
+      "A consent-gap panel: the site's own cookieless server-side page-view counts (published as CSV, pulled into Sheets with IMPORTDATA) blended with consented GA4 views by date, as a GA4 Capture Rate",
+      "CRM-verified metrics: CPL = spend ÷ deduplicated CRM leads, CRM ROAS = closed revenue ÷ spend, and a Tracking Gap metric for Ads conversions with no matching CRM lead",
+      "Dashboard 2: a GA4 agency template on the native connector with a data control, defaulting to Google's public GA4 demo property, so any viewer can point every chart at their own GA4 property, plus a Linking API URL that creates a client's own pre-connected copy",
+      "A platform grouping layer: two calculated fields mapping source/medium into Meta / Threads / Google / YouTube / Xiaohongshu / LinkedIn / Email / Direct / Other × Paid / Organic, identical in both reports",
+      "A UTM cheat sheet with one row per platform and traffic type, each row matched to the bucket the grouping formula produces",
+      "A seeded Node.js mock data generator that makes every simulated number reproducible",
+    ],
+    diagram: `REAL                              SIMULATED (labelled on every page)
+GA4 (marcushq.buzz) ─┐            Google Ads proxy ─┬─ Blend A: Ads × CRM  (date + campaign)
+Search Console ──────┤            CRM leads ────────┤
+                     │            Spend targets ────┴─ Blend B: Plan vs Actual (month + platform)
+                     └── Platform Group (Field ID platform_group_cf) ──┘
+                         one filter control drives every source
+
+Dashboard 2:  GA4 native connector ── Data control ── viewer's own property`,
+    figures: [
+      { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d1_page2_paid.png", caption: "Dashboard 1, Paid Advertising: CRM-verified CPL and CRM ROAS next to platform ROAS, by campaign, with a Tracking Gap column (simulated data, labelled)" },
+      { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d1_page3_summary.png", caption: "Dashboard 1, Summary / ROI: plan vs actual bullets, weekly paid vs organic lead mix, pipeline by stage, won revenue by platform" },
+      { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d1_page1_website_search.png", caption: "Dashboard 1, Website & Search: the real consent gap (9,180 server-side page views vs 91 consented GA4 views), with GA4 landing pages and the Search Console block (verified Oct 12, still populating)" },
+      { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d2_page1_traffic.png", caption: "Dashboard 2, GA4 agency template: Traffic Overview on Google's public demo property, with the data control (top left) that swaps in a client's own property" },
+      { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d2_page2_acquisition.png", caption: "Dashboard 2, Acquisition: Platform Group × Traffic Type on the demo store, with the raw source / medium table alongside so a client can audit why each session landed in its bucket. Grouped tables use key events per session, not GA4's pre-computed rate" },
+      { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d2_page3_events.png", caption: "Dashboard 2, Events & Conversions: driven by GA4 Key events, so each client's own conversions appear after the swap. No property-specific event names" },
+    ],
+    decisions: [
+      {
+        heading: "An empty GA4 report became the headline finding",
+        body: "This site runs consent mode v2 with the default set to denied. Over 28 days GA4 reported 0 sessions, while the site's own cookieless server-side counter recorded 2,434 page views (8,969 vs 88 views across Jul 15 – Oct 12: a 0.98% capture rate). Tracking wasn't broken: a consented test visit appeared in Realtime with both key events. Non-consenting visitors and crawlers simply don't exist in GA4's standard reports. Rather than hide a blank page, the server counts are blended with GA4 by date into a GA4 Capture Rate chart. The server count is an upper bound, since its user-agent bot filter misses some crawlers.",
+      },
+      {
+        heading: "Two ROAS numbers, side by side, on purpose",
+        body: "Ads reports ROAS from a fixed value-per-lead rule; the CRM reports revenue from closed deals. Showing both isn't about picking a winner. The gap tells you whether the Ads value rule needs recalibrating. A Tracking Gap metric (Ads conversions with no CRM lead) sits alongside, because some share of spam and duplicate form fills is normal, and invisible unless the two systems are joined.",
+      },
+      {
+        heading: "One filter, many sources: matching Field IDs",
+        body: "A Looker Studio filter control only reaches charts on other data sources when the field shares both a name and a Field ID. Every source gets a Platform Group field with the ID platform_group_cf: the grouping formula in GA4, a plain column copy in the Sheets. That's why one dropdown filters GA4, paid and CRM charts together.",
+      },
+      {
+        heading: "Rates don't survive custom grouping",
+        body: "The first Acquisition table showed a 1,504% session key event rate. Platform Group is a calculated dimension over source/medium, so Data Studio re-aggregates one row per source/medium pair. Counts add up correctly, but GA4's pre-computed rates were summed across dozens of referral sites. GA4 exposes no sessions-with-key-event count to rebuild the rate, so grouped tables use count ratios (key events per session), and native rates appear only where GA4 computes them directly.",
+      },
+      {
+        heading: "Target CPL is derived, not averaged",
+        body: "Targets store monthly budget and target leads; target CPL is SUM(budget) ÷ SUM(target leads), not an average of a stored CPL column. An average of ratios goes wrong as soon as a date filter spans months with different budgets.",
+      },
+      {
+        heading: "The template uses only fields every GA4 property has",
+        body: "Dashboard 2 never hard-codes this site's own event names. The Events page runs on GA4's Key events, so a client's conversions appear automatically after they swap properties. The template defaults to Google's public demo property. Swapping the data control to this site's own property re-pointed every chart, and the grouping fields kept working with no per-client rebuild.",
+      },
+    ],
+    result:
+      "Both reports are live and public, verified in a signed-out incognito window, and Dashboard 1 exports to 3 clean landscape PDF pages. The simulated paid numbers match the seeded generator to the cent ($8,805.97 spend, 154 Ads conversions, $67.22 CRM-verified CPL, 6.45 CRM ROAS), which proves both blend joins. Selecting Threads in the one platform dropdown returned exactly the matching CRM rows (9 leads, 1 won, $2,500, cross-checked against the CSV), while the paid charts went empty and the unfiltered traffic panel stayed put. On the real data, the consent gap measured 8,969 server-side page views against 88 consented GA4 views (Jul 15 – Oct 12, 2026): a 0.98% capture rate. Dashboard 2's data control re-pointed every chart from Google's demo store to this site's own property, with the grouping fields intact.",
+    gaps: [
+      "The Google Ads, CRM and targets layers are simulated. No ad account is spending yet. The data is realistic in shape, but no business decision was made from it.",
+      "marcushq.buzz traffic is small and GA4 runs under consent mode v2 (default denied), so the real GA4 pages undercount true traffic. The consent-gap panel quantifies this rather than fixing it.",
+      "Search Console was only verified on Oct 12, 2026. As of Oct 15 the connector still returns zero impressions, so the search block is empty until data populates.",
+      "The YouTube Paid bucket is unverified with real ads. With Google Ads auto-tagging, GA4 may attribute YouTube ads to google / cpc regardless of UTMs.",
+      "Plan vs Actual compares totals with no days-elapsed pacing, so a partial current month reads as under target.",
+    ],
+    footnote: "Built as portfolio evidence for multi-source marketing reporting and agency GA4 templates. Real GA4 + Search Console data from this site; paid and CRM layers simulated and labelled.",
+    links: [
+      { label: "Dashboard 1: Marketing ROI (live)", url: "https://datastudio.google.com/reporting/b157e938-fa59-4e4f-aa4b-75ab32d4b072" },
+      { label: "Dashboard 2: GA4 template (live)", url: "https://datastudio.google.com/reporting/465f0039-1f41-49ca-8691-1aa97f6430f7" },
+      { label: "UTM cheat sheet (Google Sheet)", url: "https://docs.google.com/spreadsheets/d/1GeKICA4HdEn43QLDG_q4p_tNUeij35aKZGXg92G_-Ls/edit?usp=sharing" },
+    ],
+  },
 ];
 
 export function getCaseStudy(slug: string): CaseStudy | undefined {
