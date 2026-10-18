@@ -824,6 +824,75 @@ Revenue dashboard (verified against API counts)`,
       { label: "Repo (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/hubspot-crm-audit" },
     ],
   },
+  {
+    slug: "offline-conversion-import",
+    title: "Offline Conversion Tracking for Google Ads: Click-ID Capture to Upload Files, iOS and Consent Included",
+    service: "tracking-revops",
+    role: "Sole builder (capture script, Worker endpoint, Sheet CRM and Apps Script, GTM, attribution and bidding docs)",
+    stack: ["Google Ads offline conversions", "Enhanced conversions for leads", "GTM", "Consent mode v2", "Google Sheets + Apps Script", "Cloudflare Workers"],
+    problem: [
+      "When the sale happens offline (an in-home quote, an appointment, a signed contract), Google Ads only knows about the form fill, so it optimises toward cheap leads instead of revenue. The standard fix is to capture the ad's click ID with the lead and upload the later sale back to Google.",
+      "In practice that breaks in predictable places: forms drop the click ID, iOS traffic arrives without a GCLID, consent rules limit what can be stored, sales get logged without amounts, and the same conversion gets uploaded twice. This build implements the whole loop on a live site and tests each failure point on purpose. All leads are test data.",
+    ],
+    built: [
+      "Consent-aware click-ID capture on a live, noindexed lab page: gclid, gbraid and wbraid plus UTMs, stored first-party for 90 days only with ad consent; without consent they live in page memory and travel only with a same-page submit",
+      "A Cloudflare Worker endpoint that validates the lead, drops bots via a honeypot, and forwards to the CRM, so the CRM's URL and shared secret never reach the browser",
+      "A Google Sheet CRM in Apps Script: token-checked intake, a Lead → Appointment → Sale pipeline with automatic timestamps, and one menu action that builds two mutually exclusive upload files plus a validation log, with idempotent rebuilds",
+      "Upload files: GCLID conversions in Google's documented legacy import format (TimeZone row, Ad User Data / Ad Personalization consent columns), and everything without a GCLID (iOS gbraid/wbraid and no-ID leads) as SHA-256 hashed email/phone for enhanced conversions for leads, using Google's normalisation rules",
+      "GTM (Preview only, never published to the production container): a consent-gated Google Ads conversion tag and a Conversion Linker scoped to the lab page",
+      "An attribution gap analysis (10 leak points) and a bidding framework (conversion ladder, starved-campaign check, honest proxy values, conversion lag)",
+    ],
+    diagram: `Ad click (?gclid | gbraid | wbraid)
+  └─► lab page: consent-aware capture (90-day storage only with ad consent)
+        └─► POST /api/lab/lead (Worker: validate, honeypot, secret)
+              └─► Apps Script ─► Sheet CRM   Lead → Appointment → Sale
+                    Build upload files:
+                      upload_clicks_*    GCLID rows (Google legacy format)
+                      upload_ec_leads_*  SHA-256 email/phone (iOS + no-ID)
+                      validation_*       every decision, with a reason
+                    Mark uploaded → idempotent rebuilds`,
+    figures: [
+      { kind: "image", src: "/case-studies/offline-conversion-import/capture_persisted.png", caption: "With consent: the gclid persists across navigation from first-party storage, with the original click time kept" },
+      { kind: "image", src: "/case-studies/offline-conversion-import/declined_nothing_stored.png", caption: "Consent declined: the click ID travelled only with a same-page submit; after navigating away, nothing was stored" },
+      { kind: "image", src: "/case-studies/offline-conversion-import/upload_clicks.png", caption: "Click file in Google's import format: TimeZone row, GCLID conversions, $18,500 sale, consent columns" },
+      { kind: "image", src: "/case-studies/offline-conversion-import/upload_ec_leads.png", caption: "Hashed file for conversions without a GCLID: an iOS gbraid lead (consent Denied) and a no-click-ID sale, SHA-256 email and phone" },
+      { kind: "image", src: "/case-studies/offline-conversion-import/validation_log.png", caption: "Validation log: every routing decision explained, and a sale with no value skipped instead of uploaded as $0" },
+      { kind: "image", src: "/case-studies/offline-conversion-import/network_gclaw_gcs.png", caption: "GTM Preview: the conversion hit carries the click ID (gclaw) and consent state (gcs=G111)" },
+    ],
+    decisions: [
+      {
+        heading: "iOS clicks take the hashed path, not the click file",
+        body: "Google's legacy click import is built around the GCLID: GBRAID appears only in its external-attribution notes, and WBRAID not at all. Instead of putting iOS identifiers into a file that may reject them, conversions with only a gbraid/wbraid go to the enhanced-conversions-for-leads file and are matched on hashed email or phone. The CRM keeps all three IDs for the Data Manager path Google now recommends.",
+      },
+      {
+        heading: "Two files that never overlap",
+        body: "A conversion with a GCLID goes in the click file only, and everything else in the hashed file only. Both use Order ID = lead_id-stage, so the same conversion can never be imported twice, across files or across rebuilds.",
+      },
+      {
+        heading: "Consent decides storage, and travels with the data",
+        body: "Declining consent neither loses the lead nor stores anything. The click ID stays in page memory, user data never enters the dataLayer, and upload rows carry Ad User Data = Denied. Tested live: after declining and navigating away, the capture table is empty.",
+      },
+      {
+        heading: "Skip and explain, never upload bad data",
+        body: "A sale with no amount would teach value-based bidding that the click was worthless, so it's skipped and flagged. So is a conversion timed before its click, and a click older than 90 days. Every decision lands in the validation log with a reason, so the log doubles as the CRM's data-quality queue.",
+      },
+      {
+        heading: "Test the script before it touches a Sheet",
+        body: "The real Apps Script runs in Node against stand-ins for Google's services. 25 checks cover hashing (including Google's own normalisation example), file formats, routing, validation and idempotency, all passing before the first paste.",
+      },
+    ],
+    result: "Harness 25/25. Live browser tests 4/4: with consent the gclid persists across navigation; with consent declined the gbraid is attached from page memory, marked Denied, and nothing is stored; wbraid and direct visits captured. Sheet build: 3 GCLID conversions in the click file (including an $18,500 sale), 2 in the hashed file, and 1 sale skipped for a missing value. Every hash matched an independently computed value; a mistyped Gmail address produced exactly the hash of its normalised form. Rebuild after \"mark uploaded\": the click file was empty and only the corrected sale ($12,400) was added. GTM: the conversion tag fired on a consented submit, carrying the click ID (gclaw) and consent state (gcs=G111).",
+    gaps: [
+      "No Google Ads account (one requires a payment method), so the files were not imported; acceptance and match rates are unverified. The format follows Google's documentation and should be re-checked against the template downloaded from a live account.",
+      "Browser-side enhanced conversions weren't observable: Google's tag sent no hashed email (em) for a placeholder conversion ID. It needs an account with enhanced conversions enabled. Server-side hashing is proven by the upload file.",
+      "Google labels file-based offline import legacy and recommends Google Ads Data Manager. The data model maps onto it; the Data Manager path itself isn't built.",
+      "Phone normalisation assumes US numbers when no country code is given. Test data only, on a noindexed lab page.",
+    ],
+    footnote: "Built on marcushq.buzz (consent mode v2, GTM-TTFVC893 in Preview) with a Google Sheet CRM, as portfolio evidence for Google Ads offline conversion tracking and attribution.",
+    links: [
+      { label: "Repo (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/offline-conversions-demo" },
+    ],
+  },
 ];
 
 export function getCaseStudy(slug: string): CaseStudy | undefined {
