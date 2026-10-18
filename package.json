@@ -8,7 +8,9 @@
     "deploy": "wrangler deploy",
     "db:migrate:local": "wrangler d1 migrations apply marcus_hq --local",
     "db:migrate:remote": "wrangler d1 migrations apply marcus_hq --remote",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "kb:build": "node scripts/build-kb.mjs",
+    "chat:eval": "node scripts/eval-chat.mjs"
   },
   "dependencies": {
     "hono": "^4.6.0"

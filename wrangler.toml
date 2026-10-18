@@ -20,6 +20,11 @@ SENDER_EMAIL = "no-reply@marcushq.buzz"
 GITHUB_USER = "marcushernandezbness27-glitch"
 APP_ENV = "development"
 GTM_CONTAINER_ID = "GTM-TTFVC893"
+# Chat assistant (src/chat.ts). Secrets: GEMINI_API_KEY, LEAD_NOTIFY_EMAIL.
+CHAT_ENABLED = "true"
+CHAT_LEADS_ENABLED = "true"
+GEMINI_CHAT_MODEL = "gemini-3.5-flash-lite"
+GEMINI_FALLBACK_MODEL = "gemini-3.8-flash"
 
 # Secrets (set via `wrangler secret put`, never here):
 #   RESEND_API_KEY   — transactional email (double opt-in, magic links)

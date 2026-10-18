@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import { Layout } from "./views/layout";
 import { STYLES } from "./views/styles";
+import { CHAT_CSS } from "./views/chat-widget";
 import {
   HomePage, WorkPage, ServicesPage, AboutPage,
   ContactPage, ConfirmPage, ColophonPage, FaqSection,
@@ -12,6 +13,8 @@ import { PROJECTS, GITHUB_BASE, CONTACT_ENABLED, type Project } from "./content"
 import { CASE_STUDIES, getCaseStudy } from "./case-studies";
 import { CaseStudyPage } from "./views/casestudy";
 import { LabOfflineConversionsPage } from "./views/lab";
+import { sendEmail } from "./email";
+import chat, { purgeChat, retryLeadNotifications } from "./chat";
 
 export { VisitorRoom } from "./visitors";
 
@@ -31,9 +34,17 @@ export type Env = {
   GITHUB_TOKEN?: string;
   LAB_SHEET_WEBHOOK?: string; // Apps Script web app URL (offline-conversions lab)
   LAB_SHEET_TOKEN?: string; // shared secret checked by the Apps Script
+  // Chat assistant (src/chat.ts)
+  CHAT_ENABLED: string; // "true" shows the widget and enables /api/chat
+  CHAT_LEADS_ENABLED: string; // "true" lets the assistant collect contact details (save_lead)
+  GEMINI_CHAT_MODEL: string;
+  GEMINI_FALLBACK_MODEL: string; // used when the primary model is rate-limited
+  GEMINI_API_KEY?: string; // secret
+  LEAD_NOTIFY_EMAIL?: string; // secret: where chat leads are emailed
 };
 
 const app = new Hono<{ Bindings: Env }>();
+app.route("/", chat);
 
 // ---------- helpers ----------
 
@@ -121,16 +132,6 @@ async function logEmail(env: Env, leadId: number | null, template: string, to: s
   ).bind(leadId, template, to, ok ? 1 : 0, detail ?? null).run();
 }
 
-async function sendEmail(env: Env, to: string, subject: string, html: string): Promise<{ ok: boolean; detail?: string }> {
-  if (!env.RESEND_API_KEY) return { ok: false, detail: "RESEND_API_KEY not set" };
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: `Marcus Hernandez <${env.SENDER_EMAIL}>`, to: [to], subject, html }),
-  });
-  return res.ok ? { ok: true } : { ok: false, detail: `resend ${res.status}: ${await res.text()}` };
-}
-
 function page(c: any, env: Env, opts: { title: string; description: string; path: string; jsonLd?: object; dlEvent?: string; noindex?: boolean }, children: any) {
   ensureVid(c);
   recordPageview(c, env, opts.path);
@@ -147,6 +148,7 @@ function page(c: any, env: Env, opts: { title: string; description: string; path
       jsonLd={opts.jsonLd}
       dlEvent={opts.dlEvent}
       noindex={opts.noindex}
+      chat={env.CHAT_ENABLED === "true"}
     >
       {children}
     </Layout>
@@ -156,7 +158,7 @@ function page(c: any, env: Env, opts: { title: string; description: string; path
 // ---------- assets & APIs ----------
 
 app.get("/styles.css", (c) =>
-  c.body(STYLES, 200, { "Content-Type": "text/css", "Cache-Control": "public, max-age=300" })
+  c.body(STYLES + CHAT_CSS, 200, { "Content-Type": "text/css", "Cache-Control": "public, max-age=300" })
 );
 
 app.get("/api/metrics/live", async (c) => {
@@ -503,5 +505,7 @@ export default {
   fetch: app.fetch,
   scheduled: async (_event: ScheduledEvent, env: Env, ctx: ExecutionContext) => {
     ctx.waitUntil(syncGithub(env));
+    ctx.waitUntil(purgeChat(env)); // 30-day transcript retention
+    ctx.waitUntil(retryLeadNotifications(env));
   },
 };

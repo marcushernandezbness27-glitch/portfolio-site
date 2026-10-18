@@ -1,5 +1,6 @@
 import type { Child } from "hono/jsx";
 import { CONTACT_ENABLED } from "../content";
+import { ChatWidget } from "./chat-widget";
 
 export type LayoutProps = {
   title: string;
@@ -10,6 +11,7 @@ export type LayoutProps = {
   jsonLd?: object;
   dlEvent?: string; // server-decided dataLayer event pushed on this page view
   noindex?: boolean; // lab/test pages: keep out of search results
+  chat?: boolean; // show the chat assistant widget (CHAT_ENABLED)
   children?: Child;
 };
 
@@ -229,6 +231,7 @@ export function Layout(props: LayoutProps) {
             </div>
           </div>
         </div>
+        {props.chat ? <ChatWidget /> : null}
         <script dangerouslySetInnerHTML={{ __html: CLIENT_JS }} />
         <script dangerouslySetInnerHTML={{ __html: CONSENT_BANNER_JS }} />
       </body>
