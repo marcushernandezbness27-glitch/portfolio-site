@@ -9,6 +9,7 @@ export type LayoutProps = {
   gtmId?: string;
   jsonLd?: object;
   dlEvent?: string; // server-decided dataLayer event pushed on this page view
+  noindex?: boolean; // lab/test pages: keep out of search results
   children?: Child;
 };
 
@@ -126,6 +127,7 @@ export function Layout(props: LayoutProps) {
         <title>{props.title}</title>
         <meta name="description" content={props.description} />
         <link rel="canonical" href={canonical} />
+        {props.noindex ? <meta name="robots" content="noindex, nofollow" /> : null}
         <meta property="og:title" content={props.title} />
         <meta property="og:description" content={props.description} />
         <meta property="og:url" content={canonical} />

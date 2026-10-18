@@ -11,6 +11,7 @@ import { AnalyticsPage } from "./views/analytics";
 import { PROJECTS, GITHUB_BASE, CONTACT_ENABLED, type Project } from "./content";
 import { CASE_STUDIES, getCaseStudy } from "./case-studies";
 import { CaseStudyPage } from "./views/casestudy";
+import { LabOfflineConversionsPage } from "./views/lab";
 
 export { VisitorRoom } from "./visitors";
 
@@ -28,6 +29,8 @@ export type Env = {
   RESEND_API_KEY?: string;
   ADMIN_TOKEN?: string;
   GITHUB_TOKEN?: string;
+  LAB_SHEET_WEBHOOK?: string; // Apps Script web app URL (offline-conversions lab)
+  LAB_SHEET_TOKEN?: string; // shared secret checked by the Apps Script
 };
 
 const app = new Hono<{ Bindings: Env }>();
@@ -128,7 +131,7 @@ async function sendEmail(env: Env, to: string, subject: string, html: string): P
   return res.ok ? { ok: true } : { ok: false, detail: `resend ${res.status}: ${await res.text()}` };
 }
 
-function page(c: any, env: Env, opts: { title: string; description: string; path: string; jsonLd?: object; dlEvent?: string }, children: any) {
+function page(c: any, env: Env, opts: { title: string; description: string; path: string; jsonLd?: object; dlEvent?: string; noindex?: boolean }, children: any) {
   ensureVid(c);
   recordPageview(c, env, opts.path);
   // Prepend the doctype — Hono JSX renders the element only, and without it
@@ -143,6 +146,7 @@ function page(c: any, env: Env, opts: { title: string; description: string; path
       gtmId={env.GTM_CONTAINER_ID || undefined}
       jsonLd={opts.jsonLd}
       dlEvent={opts.dlEvent}
+      noindex={opts.noindex}
     >
       {children}
     </Layout>
@@ -283,6 +287,51 @@ app.get("/colophon", async (c) => {
     description: "This site practices what it sells: self-instrumented metrics, a real CRM, GitHub-as-CMS — documented.",
     path: "/colophon",
   }, <ColophonPage stats={stats} />);
+});
+
+// ---------- offline-conversions lab (noindexed test bench) ----------
+
+app.get("/lab/offline-conversions", (c) =>
+  page(c, c.env, {
+    title: "Offline conversion capture lab — Marcus Hernandez",
+    description: "Test bench: Google Ads click-ID capture (gclid/gbraid/wbraid) with consent mode, feeding a Sheet CRM and offline conversion uploads.",
+    path: "/lab/offline-conversions",
+    noindex: true,
+  }, <LabOfflineConversionsPage configured={!!(c.env.LAB_SHEET_WEBHOOK && c.env.LAB_SHEET_TOKEN)} />)
+);
+
+// Validates a lab lead and forwards it to the Apps Script web app that writes the
+// Sheet CRM. The Worker sits in between so the Apps Script URL and its shared
+// secret never reach the browser.
+app.post("/api/lab/lead", async (c) => {
+  const env = c.env;
+  if (!env.LAB_SHEET_WEBHOOK || !env.LAB_SHEET_TOKEN) return c.json({ error: "demo backend not configured" }, 503);
+  const raw = await c.req.text();
+  if (raw.length > 4096) return c.json({ error: "payload too large" }, 413);
+  let b: Record<string, unknown>;
+  try { b = JSON.parse(raw); } catch { return c.json({ error: "invalid json" }, 400); }
+  const s = (k: string, max: number) => (typeof b[k] === "string" ? (b[k] as string).trim().slice(0, max) : "");
+  if (s("website", 200)) return c.json({ lead_id: "L-HONEYPOT" }); // bot: pretend success, store nothing
+  const email = s("email", 200).toLowerCase();
+  if (!s("first_name", 60) || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) return c.json({ error: "first name and a valid email are required" }, 400);
+  const consent = s("consent_ad_user_data", 10) === "Granted" ? "Granted" : "Denied";
+  const lead = {
+    lead_id: "L-" + Date.now().toString(36).toUpperCase() + "-" + crypto.randomUUID().slice(0, 4).toUpperCase(),
+    created_at: new Date().toISOString(),
+    first_name: s("first_name", 60), email, phone: s("phone", 30), interest: s("interest", 60),
+    gclid: s("gclid", 200), gbraid: s("gbraid", 200), wbraid: s("wbraid", 200), click_ts: s("click_ts", 40),
+    utm_source: s("utm_source", 100), utm_medium: s("utm_medium", 100), utm_campaign: s("utm_campaign", 150),
+    landing_page: s("landing_page", 200), id_source: s("id_source", 10), consent_ad_user_data: consent,
+  };
+  const res = await fetch(env.LAB_SHEET_WEBHOOK, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: env.LAB_SHEET_TOKEN, lead }),
+    redirect: "follow", // Apps Script web apps answer via a 302 to googleusercontent.com
+  });
+  const out = await res.json().catch(() => ({})) as { ok?: boolean; error?: string };
+  if (!res.ok || !out.ok) return c.json({ error: "sheet write failed" + (out.error ? `: ${out.error}` : "") }, 502);
+  return c.json({ lead_id: lead.lead_id });
 });
 
 // ---------- lead capture (double opt-in) ----------
