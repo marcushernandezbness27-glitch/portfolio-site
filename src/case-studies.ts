@@ -893,6 +893,70 @@ Revenue dashboard (verified against API counts)`,
       { label: "Repo (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/offline-conversions-demo" },
     ],
   },
+  {
+    slug: "shopify-ga4-ecommerce",
+    title: "Shopify GA4 Ecommerce Tracking Through Checkout: Custom Pixel + GTM, Tested With Real Test Orders",
+    service: "tracking-revops",
+    role: "Sole builder (pixel, GTM container generator, GA4 setup, test plan and runs)",
+    stack: ["Shopify Customer Events (Web Pixels)", "Google Tag Manager", "GA4 ecommerce", "Consent mode v2", "Google Ads conversion tag"],
+    problem: [
+      "Shopify retired checkout scripts: the checkout and thank-you pages no longer run theme code or a theme-placed GTM container, which is exactly where the purchase happens. The supported route is a Customer Events custom pixel, but it runs in a sandboxed iframe: GTM Preview can't see it, its own URL is meaningless, and some of Google's tags behave differently inside it.",
+      "Many Shopify stores end up with purchases missing, double-counted between a theme tag and an app, or reported against the wrong page. This build implements the full GA4 ecommerce funnel through checkout on a free dev store and tests it with real test orders.",
+    ],
+    built: [
+      "One custom pixel covering the whole funnel, checkout included, mapping Shopify's standard events to GA4's ecommerce schema (view_item_list through purchase, 11 events) with a full items array",
+      "Real page context on every event: page URL, title and referrer come from the shopper's page, not the sandbox; the automatic page_view and GA4 Enhanced measurement are switched off",
+      "Consent mode inside the pixel: Shopify's Customer Privacy API mapped to Google consent mode (default denied, updated on choice)",
+      "Duplicate protection: begin_checkout and add_payment_info once per checkout, purchase once per order ID",
+      "A GTM container generator outputting an importable container: one GA4 event tag sending all 11 events by name through a regex trigger, plus a Google tag, a Google Ads purchase tag and a Conversion Linker (4 tags instead of about 12 hand-built)",
+    ],
+    diagram: `Shopify standard events (pixel sandbox, every page incl. checkout + thank-you)
+  └─► custom pixel: GA4 ecommerce schema · real page_location · consent mode · dedupe
+        └─► dataLayer ─► GTM (generated import)
+              ├─ GA4 Google tag (send_page_view off)
+              ├─ ONE GA4 event tag, name = {{Event}}, regex trigger (11 events)
+              └─ Google Ads purchase tag + Conversion Linker`,
+    figures: [
+      { kind: "image", src: "/case-studies/shopify-ga4-ecommerce/purchase_hit.png", caption: "Final purchase hit (Order #1009): internal order ID as transaction_id, 729.95 EUR, tax and shipping, the item, and the real thank-you page URL" },
+      { kind: "image", src: "/case-studies/shopify-ga4-ecommerce/payment_info_x6.png", caption: "First run: six add_payment_info events for one order. Shopify fires payment_info_submitted on every Pay click, including failed cards" },
+      { kind: "image", src: "/case-studies/shopify-ga4-ecommerce/consent_declined.png", caption: "Consent declined on Shopify's banner: gcs=G100, and the page URL is the shopper's real page, not the sandbox" },
+      { kind: "image", src: "/case-studies/shopify-ga4-ecommerce/ads_hit_no_gclaw.png", caption: "Google Ads purchase hit: correct order ID, value and currency, but the url is the pixel sandbox and there's no click ID" },
+      { kind: "image", src: "/case-studies/shopify-ga4-ecommerce/test_order.png", caption: "Test order on the dev store via Shopify's test gateway" },
+    ],
+    decisions: [
+      {
+        heading: "One pixel for the whole funnel",
+        body: "Theme-placed tags can't reach checkout, and running a theme tag for browsing plus a pixel for checkout is the classic route to double-counted page views and purchases. A single pixel sees every page, so there's one source of truth.",
+      },
+      {
+        heading: "Fix the sandbox's view of the page",
+        body: "Inside the pixel, window.location is Shopify's iframe. Every event carries the shopper's real URL, title and referrer from event.context, the automatic page_view is off, and GA4 Enhanced measurement is off, because it would measure an invisible frame. Verified: dl in the GA4 hits is the real product or thank-you URL.",
+      },
+      {
+        heading: "Don't trust \"payment info submitted\"",
+        body: "Shopify fires it on every Pay click. One order produced six add_payment_info events because of earlier failed card attempts. A once-per-checkout guard brought it to one, even with a deliberately declined card first, so the funnel doesn't show a payment-step drop-off that never happened.",
+      },
+      {
+        heading: "Use the internal order ID as the transaction ID",
+        body: "The visible order name (\"#1009\") isn't guaranteed unique across stores or reissues. Shopify's internal order ID is used for GA4 transaction_id and the Ads order_id, so de-duplication works on a stable key.",
+      },
+      {
+        heading: "Stop when the browser can't do the job, and say what can",
+        body: "The Google Ads purchase tag sent correct order data but no click ID. Two in-pixel workarounds were built and tested (copying the landing gclid into the sandbox, and holding it until consent then re-inserting it). Neither worked, so both were removed rather than shipped. The recommendation is server-side: Shopify records each order's landing URL with its gclid, which can feed Google's offline conversion import, or Shopify's Google & YouTube app can handle Ads conversions while the pixel keeps GA4.",
+      },
+    ],
+    result: "All ecommerce events reach GA4 from inside the sandbox, confirmed in the network log. Final purchase hit (Order #1009): transaction ID 7998837489992 (internal order ID), value 729.95 EUR, tax 0 and shipping 0 matching the order, the item with ID, name, brand, category, price and quantity, and the real thank-you URL. After a declined card, an approved one, and two thank-you reloads, add_payment_info, view_cart and purchase were each sent once. Declining consent produced gcs=G100 with the correct page URL; accepting produced gcs=G111.",
+    gaps: [
+      "Google Ads click attribution isn't solved in the browser: no gclid on purchase hits in 3 runs. The server-side route is recommended, not built here.",
+      "The Google Ads tag uses a placeholder conversion ID (no Ads account), so the conversion wasn't recorded in Google Ads; its payload was verified.",
+      "Dev store with generated products and test-gateway orders: no real traffic, so no reporting-level analysis. GA4 DebugView was intermittent; verification relied on network payloads.",
+      "Item IDs fall back to the variant ID because the products have no SKUs. A store with a Merchant Center feed should match the feed's ID format.",
+    ],
+    footnote: "Built on a free Shopify dev store (EU region, test orders only) with a dedicated GA4 property and GTM container, as portfolio evidence for Shopify ecommerce tracking.",
+    links: [
+      { label: "Repo (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/shopify-ga4-ecommerce" },
+    ],
+  },
 ];
 
 export function getCaseStudy(slug: string): CaseStudy | undefined {
