@@ -957,6 +957,75 @@ Revenue dashboard (verified against API counts)`,
       { label: "Repo (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/shopify-ga4-ecommerce" },
     ],
   },
+  {
+    slug: "n8n-supabase-kpi-pipeline",
+    title: "Self-Hosted n8n KPI Pipeline: GraphQL to Supabase to Google Sheets, Plus a Make.com Port",
+    service: "automation",
+    role: "Sole builder (n8n hosting, workflows, SQL, Apps Script sink, deploy tooling, Make.com port)",
+    stack: ["n8n (self-hosted)", "Supabase Postgres", "GraphQL", "Google Sheets + Apps Script", "Airtable", "Gemini API"],
+    problem: [
+      "A common reporting setup: business data lives behind an API (Jobber, Shopify, a CRM), the team wants weekly KPIs in a Google Sheet and an email digest, and someone must hear about it when the pipeline breaks. Low-code tools make the first version easy and the rest hard: metered polling, no version control, failures nobody sees, and a server nobody can rebuild.",
+      "This build does it on self-hosted n8n with its state in Supabase, so the server is disposable. GitHub's GraphQL API (the n8n project's own issues) stands in for the business API: the same token auth, cursor pagination and incremental sync. It also ports an earlier Make.com AI invoice scenario to n8n and compares the two.",
+    ],
+    built: [
+      "Incremental GraphQL sync: token auth, cursor pagination (100 per page), an updatedAt window, and one bulk ON CONFLICT upsert per page into Supabase; every run is logged with pages, rows and status",
+      "A KPI report in one SQL query: week-over-week opened/closed, net change, close-time median and P90, a label breakdown and pipeline health, written to 4 Google Sheet tabs plus an HTML email digest every morning",
+      "A global error workflow: any failure sends an email alert with the failed node, error and execution link; sync failures are also recorded on the run with the reason",
+      "No Google Cloud project: one Apps Script web app handles Sheets, Gmail and Docs. It allows a fixed list of tab names, emails only its owner, and checks a token that n8n stores as an encrypted, domain-locked credential",
+      "Workflows as code: JSON in git, deployed through the n8n API by a script that resolves credential, workflow, .env and file placeholders, and syntax-checks every Code node first",
+      "The Make.com invoice scenario ported: an Airtable button → AI provider router → Gemini with structured JSON → totals calculated in code → Google Doc + email → Airtable status and Doc link, with a batch mode and per-record error handling",
+    ],
+    diagram: `GitHub GraphQL ─► KPI 1 sync ─► Supabase  kpi.issues · kpi.sync_runs
+                                         └─► KPI 2 report ─► Apps Script ─► 4 Sheet tabs + digest email
+any failure ─► KPI 0 ─► run marked error + alert email
+
+Airtable button ─► INV 1 ─► provider switch ─► Gemini (JSON) ─► totals in code
+                                         ─► Apps Script: Google Doc + email ─► Airtable "Invoice Ready" + Doc link
+
+New server: git clone · copy .env · npm run setup · npm start`,
+    figures: [
+      { kind: "image", src: "/case-studies/n8n-supabase-kpi-pipeline/digest_email.png", caption: "Daily digest from self-hosted n8n: week-over-week KPIs, with bot-driven instant closes counted separately from worked issues" },
+      { kind: "image", src: "/case-studies/n8n-supabase-kpi-pipeline/sheet_weekly.png", caption: "Weekly tab written by n8n: opened, closed, net, instant closes, and the median days to close for worked issues" },
+      { kind: "image", src: "/case-studies/n8n-supabase-kpi-pipeline/sheet_sync_runs.png", caption: "Sync log: a 1,172-issue first run, 1-second incremental runs, and a deliberate failure recorded with its reason" },
+      { kind: "image", src: "/case-studies/n8n-supabase-kpi-pipeline/alert_email.png", caption: "Failure alert from the error workflow: which workflow, which node, the error and a link to the execution" },
+      { kind: "image", src: "/case-studies/n8n-supabase-kpi-pipeline/invoice_router.png", caption: "The ported invoice workflow: provider switch, Gemini, code-calculated totals, and error outputs on every external step" },
+      { kind: "image", src: "/case-studies/n8n-supabase-kpi-pipeline/airtable_before_after.png", caption: "Same base: rows 1–3 by n8n (clean text and Doc link) vs rows 4–7 by the Make version, which stored the raw OpenAI API response" },
+      { kind: "image", src: "/case-studies/n8n-supabase-kpi-pipeline/invoice_doc.png", caption: "Generated invoice: wording by Gemini, 8 h × $125.00 = $1,000.00 calculated in code" },
+    ],
+    decisions: [
+      {
+        heading: "Put n8n's state in Postgres, so the server is disposable",
+        body: "n8n's workflows, credentials and execution history live in a Supabase schema, encrypted with a key kept outside the repo. Tested: a fresh clone with only .env copied came up with all 4 workflows active and all 5 credentials decrypting, and a sync run from the clone succeeded. npm run setup took under 3 minutes.",
+      },
+      {
+        heading: "Check the data before trusting the KPI",
+        body: "The first draft showed a median time-to-close of 0 days for eight straight weeks. It was real: 173 of 302 August closes happened within an hour of opening (triage automation), and a Stale bot closed 54 months-old issues in one day. One median hid both, so the report counts instant closes separately and gives the median for worked issues: 89.6 days, not 0.",
+      },
+      {
+        heading: "Event triggers instead of polling",
+        body: "Airtable refused the port's first API call: the free plan's 1,000 calls a month were used up, because the old Make scenario's Watch Records trigger had been polling the base. n8n's Airtable trigger polls too, so the port uses an Airtable button that calls a webhook: no calls while idle, 3 per invoice.",
+      },
+      {
+        heading: "The AI writes words; code writes numbers",
+        body: "The Make version had the model produce the whole invoice, totals included, and stored the raw API response in Airtable. The port asks Gemini for three fields against a JSON schema, validates them, and calculates hours × rate and the due date in code. A model can't put a wrong total on an invoice.",
+      },
+      {
+        heading: "No Google Cloud project, without giving up security",
+        body: "Self-hosted n8n needs its own Google OAuth client, and in testing mode its tokens expire every 7 days. An Apps Script web app replaces it: a token held in n8n's encrypted credential store, an allowlist of tab names, and email only to the script's owner, so a leaked URL can't be used to send mail elsewhere.",
+      },
+    ],
+    result: "Sync: 1,172 issues in 12 pages (25.9 s), incremental runs in about 1 s, no duplicates (1,172 rows = 1,172 distinct ids). Report: 4 tabs plus a digest in 5.9 s. Failure path: a nonexistent repo was caught, recorded on the run with GitHub's error and emailed as an alert. Invoice port: 9.9 s per invoice, 2 records in one batch in 14.6 s, an unconfigured provider marked Error with the reason, and failed rows retried successfully. Two failures were my own mistakes (a redeploy that didn't take, and a syntax error from a shell escape); both were caught by the error handling and led to a version check and a pre-deploy syntax check.",
+    gaps: [
+      "GitHub's API stands in for a business API like Jobber; the patterns transfer, but no Jobber account was used.",
+      "The invoice webhook runs on localhost. In production it needs a public URL (tunnel or reverse proxy) and webhook authentication.",
+      "OpenAI and Anthropic branches are routed but not configured (only a Gemini key on this server). Invoices email the owner, not the fictional clients.",
+      "The Linux docker-compose file wasn't tested (no Docker on the build server). The port runs on a copy of the Airtable base in a separate free workspace, because the original's API quota was used up.",
+    ],
+    footnote: "Built on a Windows server with self-hosted n8n 2.43.7, Supabase, a Google Sheet, and the public n8n-io/n8n issue tracker as the data source. Invoice clients are fictional.",
+    links: [
+      { label: "Repo (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/n8n-kpi-pipeline" },
+    ],
+  },
 ];
 
 export function getCaseStudy(slug: string): CaseStudy | undefined {
