@@ -165,7 +165,8 @@ chat.post("/api/chat", async (c) => {
         answer = "Sorry, I couldn't produce an answer to that. Could you rephrase?";
         await send("delta", { t: answer });
       }
-      await send("sources", pickSources(answer, sources));
+      // A consent summary is about the visitor's details, not the site's content: no sources under it.
+      await send("sources", leadCall ? [] : pickSources(answer, sources));
     } catch (e) {
       console.error("chat error", e);
       await send("error", { message: "Something went wrong on my side. Please try again." });

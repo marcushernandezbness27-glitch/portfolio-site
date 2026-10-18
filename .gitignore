@@ -6,3 +6,4 @@ node_modules/
 # Internal working files — not part of the published site
 screenshots-inbox/
 BUILD_PROMPT.md
+screenshots-chatwidget/

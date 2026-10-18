@@ -1026,6 +1026,75 @@ New server: git clone · copy .env · npm run setup · npm start`,
       { label: "Repo (GitHub)", url: "https://github.com/marcushernandezbness27-glitch/n8n-kpi-pipeline" },
     ],
   },
+  {
+    slug: "ai-chat-assistant",
+    title: "AI Chat Assistant on a Live Site: Answers From the Site's Own Content, Lead Capture With Consent, Tested by an Eval Suite",
+    service: "automation",
+    role: "Sole builder (retrieval pipeline, Worker API, widget, lead flow, eval suite)",
+    stack: ["Google Gemini API", "Retrieval (RAG) with Gemini embeddings", "Cloudflare Workers + D1", "Apps Script", "TypeScript"],
+    problem: [
+      "A chat widget on a business site is only useful if it answers from that business's real information, says \"I don't know\" instead of inventing things, and turns interested visitors into leads without collecting anything they didn't agree to share. Most widgets fail on at least one: they improvise prices, cite pages that don't exist, or treat \"send my details\" as the model's decision.",
+      "This build puts an assistant on this site (try it: the \"Ask about my work\" button on every page). It answers only from the site's own case studies, projects and services, streams its answers, captures leads with consent enforced in code, and runs on Gemini's free tier without breaking when that tier's limits are hit.",
+    ],
+    built: [
+      "Retrieval over the site's own content: a build script chunks the same files the pages render from (17 case studies, 12 projects, services, About, a short FAQ) into 152 passages and embeds them with Gemini; the Worker matches each question by meaning plus a keyword boost and gives the model only the closest 6",
+      "A streaming chat API on Cloudflare Workers: answers arrive word by word, with the case studies they actually link shown as sources",
+      "Lead capture: when a visitor wants to hire, the assistant collects name, email and project one question at a time; the site, not the model, shows a summary and saves only on a clear yes; the lead goes to D1 and an email to Marcus via Apps Script, retried hourly if delivery fails",
+      "Free-tier resilience: a fast primary model with a fallback model when rate-limited, a polite \"busy\" message beyond both, and per-visitor and daily caps",
+      "Privacy by design: a notice before the first message (free-tier Gemini, don't share sensitive data), salted IP hashes only, transcripts deleted after 30 days",
+      "An eval suite of 19 scripted conversations with automatic checks: grounded answers, follow-ups, questions it must not answer, off-topic requests, prompt-injection attempts, lead consent and decline",
+    ],
+    diagram: `Build time:  case-studies.ts · content.ts · services · FAQ ─► 152 passages ─► Gemini embeddings ─► kb.json (in the Worker)
+
+Visitor question ─► POST /api/chat (rate limits: visitor + daily)
+  ├─ consent turn? ("yes" after the site's summary) ─► save lead ─► D1 + Apps Script email   (no model call)
+  └─ embed question ─► top 6 passages (meaning + keyword boost)
+        ─► Gemini flash-lite (fallback: 3.8-flash, then "busy") ─► streamed answer
+        ─► sources = pages the answer links · transcript ─► D1 (30 days)`,
+    figures: [
+      { kind: "image", src: "/case-studies/ai-chat-assistant/widget_open.jpg", caption: "The assistant on the live site, with the privacy notice shown before the first message" },
+      { kind: "image", src: "/case-studies/ai-chat-assistant/grounded_answer.jpg", caption: "Answer grounded in a case study, with the page it links shown as the source" },
+      { kind: "image", src: "/case-studies/ai-chat-assistant/follow_up.jpg", caption: "Follow-up question answered from the same case study: 25.9 s, 1,172 issues, 12 pages" },
+      { kind: "image", src: "/case-studies/ai-chat-assistant/no_hallucination.jpg", caption: "Asked about a tool Marcus hasn't used: no invented project, a pointer to the closest real work instead" },
+      { kind: "image", src: "/case-studies/ai-chat-assistant/lead_summary.jpg", caption: "Site-written summary before anything is sent (the source line under it was removed after this screenshot)" },
+      { kind: "image", src: "/case-studies/ai-chat-assistant/lead_sent.jpg", caption: "Saved only after the visitor's \"yes\" (a test lead)" },
+      { kind: "image", src: "/case-studies/ai-chat-assistant/lead_email.jpg", caption: "Lead notification by email, via Apps Script rather than a transactional email provider" },
+      { kind: "image", src: "/case-studies/ai-chat-assistant/mobile.jpg", caption: "Mobile: a tracking question answered with two real case studies, then the hiring flow" },
+    ],
+    decisions: [
+      {
+        heading: "Consent is code, not a prompt",
+        body: "The first version told the model to ask permission before saving a lead. When a test visitor gave every detail in one message, the model saved it without asking. Now the model can only request a save: the site shows its own summary ending \"May I send these details to Marcus?\", and only a clear yes in the next message saves the lead, with no model call. A \"no\" saves nothing; both paths are in the eval.",
+      },
+      {
+        heading: "Measure the free tier before designing around it",
+        body: "Burst tests showed the fast model allows 15 requests a minute and the stronger one only 5, at about 3 s even for \"OK\". So the fast model answers, the other takes the overflow, and beyond both the visitor gets an honest \"busy, try again in a minute\". Tested with 22 simultaneous messages: 6 answered by the primary, 4 by the fallback, 12 told to retry, none broken.",
+      },
+      {
+        heading: "Hidden thinking tokens cut answers off",
+        body: "Some answers stopped mid-sentence. Logging the model's finish reason showed why: its hidden reasoning counted against the output limit and used up to 576 of 600 tokens. Each model now runs at the lowest thinking level it accepts, with headroom in the limit; 12 of 12 repeat runs then completed, and first words arrive faster.",
+      },
+      {
+        heading: "Show sources the answer actually uses",
+        body: "Showing every passage above a similarity score put the voice-agent case study under \"How does this chat work?\" and sources under \"Hi\". Sources are now the pages the answer links, or at most one strong match for a substantial answer. A keyword boost fixed short questions like \"Does Marcus use dbt?\", which had retrieved the wrong case study.",
+      },
+      {
+        heading: "An eval suite, not spot checks",
+        body: "19 scripted conversations run against the API with automatic checks: right case study cited, no price ever mentioned, no link to a page that doesn't exist, prompt not leaked, lead saved only on consent. Every problem above was found by a failing check or by live testing, then turned into a check so it can't come back.",
+      },
+    ],
+    result: "Eval 19/19 (first runs: 15/16, then 17/18 and 16/18 as new checks found new problems). First words in about 0.85 s. Per-visitor limit verified (12 answered, then refused) and the fallback chain verified under real rate limiting. In production: grounded answers with correct sources, no sources on small talk, a declined lead saved nothing, and test leads reached the database and the inbox. Every answer is logged with the model that wrote it and why it stopped, so quality can be reviewed.",
+    gaps: [
+      "Gemini's free tier: Google may use chat messages to improve its products (disclosed in the widget), and capacity is about 20 answers a minute (the site also caps itself at 600 a day). A paid tier or another provider removes both constraints.",
+      "Retrieval compares every passage in the Worker, which is fast for 152 passages; a site with thousands would need a vector database (Vectorize or pgvector).",
+      "The knowledge base is rebuilt by a script when content changes, not automatically on deploy.",
+      "The eval checks answers with rules (expected pages, banned patterns), not human grading at scale. Leads shown here are test leads.",
+    ],
+    footnote: "Live on marcushq.buzz: the \"Ask about my work\" button on every page. Gemini 3.5 flash-lite with 3.8-flash fallback, gemini-embedding-001, Cloudflare Workers + D1.",
+    links: [
+      { label: "Try the assistant (bottom-right on any page)", url: "/" },
+    ],
+  },
 ];
 
 export function getCaseStudy(slug: string): CaseStudy | undefined {
