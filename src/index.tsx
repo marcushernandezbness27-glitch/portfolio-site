@@ -40,7 +40,8 @@ export type Env = {
   GEMINI_CHAT_MODEL: string;
   GEMINI_FALLBACK_MODEL: string; // used when the primary model is rate-limited
   GEMINI_API_KEY?: string; // secret
-  LEAD_NOTIFY_EMAIL?: string; // secret: where chat leads are emailed
+  LEAD_NOTIFY_WEBHOOK?: string; // secret: Apps Script web app that emails chat leads to Marcus
+  LEAD_NOTIFY_TOKEN?: string; // secret: shared token checked by that script
 };
 
 const app = new Hono<{ Bindings: Env }>();

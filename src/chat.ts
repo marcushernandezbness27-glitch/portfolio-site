@@ -9,7 +9,7 @@
 // fallback, plus per-visitor and daily caps so the site can't be used to drain the quota.
 import { Hono } from "hono";
 import KB from "./kb/kb.json";
-import { sendEmail } from "./email";
+import { notifyOwner } from "./email";
 import type { Env } from "./index";
 
 type KbChunk = { id: number; title: string; url: string; text: string; vec: number[] };
@@ -247,19 +247,18 @@ async function saveLead(env: Env, sessionId: string, a: Record<string, string>) 
 type LeadRow = { id: number; session_id: string; name: string; email: string; company: string | null; need: string; budget: string | null; timeline: string | null };
 
 async function notifyLead(env: Env, id: number) {
-  if (!env.LEAD_NOTIFY_EMAIL) return;
   const l = await env.DB.prepare("SELECT * FROM chat_leads WHERE id = ?").bind(id).first<LeadRow>();
   if (!l) return;
   const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]!));
   const fields: [string, string | null][] = [["Name", l.name], ["Email", l.email], ["Company", l.company], ["Need", l.need], ["Budget", l.budget], ["Timeline", l.timeline]];
   const rows = fields.filter((f): f is [string, string] => !!f[1])
     .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#666">${k}</td><td>${esc(v)}</td></tr>`).join("");
-  const sent = await sendEmail(env, env.LEAD_NOTIFY_EMAIL, `New lead from the chat assistant: ${l.name}`,
+  const sent = await notifyOwner(env, `New lead from the chat assistant: ${l.name}`,
     `<p>A visitor asked to be contacted through the chat on ${env.BASE_URL}.</p><table>${rows}</table><p style="color:#888;font-size:12px">Lead #${l.id} · session ${l.session_id}</p>`);
   await env.DB.prepare("UPDATE chat_leads SET notified = ?, notify_detail = ? WHERE id = ?").bind(sent.ok ? 1 : 0, sent.detail ?? null, id).run();
 }
 
-// Hourly: retry lead emails that failed (e.g. Resend down or domain not verified) for up to 3 days.
+// Hourly: retry lead emails that failed (e.g. Apps Script unreachable or not configured) for up to 3 days.
 export async function retryLeadNotifications(env: Env) {
   const { results } = await env.DB.prepare(
     "SELECT id FROM chat_leads WHERE notified = 0 AND created_at > datetime('now', '-3 days') ORDER BY id LIMIT 20"
