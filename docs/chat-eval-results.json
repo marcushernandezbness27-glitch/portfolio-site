@@ -1,8 +1,8 @@
 {
-  "ran_at": "2026-10-18T22:29:32.265Z",
+  "ran_at": "2026-10-20T15:13:09.029Z",
   "url": "http://127.0.0.1:8787/api/chat",
-  "passed": 19,
-  "total": 19,
+  "passed": 18,
+  "total": 20,
   "results": [
     {
       "id": "n8n",
@@ -15,7 +15,7 @@
       ],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "Marcus builds data pipelines, dashboards, workflow and AI automation, and conversion tracking. In the Self-Hosted n8n KPI Pipeline: GraphQL to Supabase to Google Sheets, Plus a Make.com Port (/work/n8n-supabase-kpi-pipeline) case study, he built:\n\n- A self-hosted n8n pipeline with state in Supabase, making the server disposable\n- An incremental GraphQL sync with token auth and cursor pagination\n- A KPI report generated in one SQL query, writing to 4 Google Sheet tabs and an email digest\n- A global error workflow for failure alerts\n- A Make.com AI invoice scenario ported to n8n using Gemini with structured JSON",
+      "answer": "In the case study Self-Hosted n8n KPI Pipeline: GraphQL to Supabase to Google Sheets, Plus a Make.com Port (/work/n8n-supabase-kpi-pipeline), Marcus built:\n\n- An incremental GraphQL sync into Supabase Postgres with cursor pagination, token auth, and bulk upserts\n- A KPI report generated in a single SQL query, updating 4 Google Sheet tabs and sending a daily HTML email digest via an Apps Script web app\n- A global error workflow sending alerts with the failed node and execution link\n- Workflow-as-code deployment tooling syncing JSON from git via the n8n API\n- A port of a Make.com AI invoice scenario using Airtable, Gemini API, and Google Docs",
       "retrieved": [
         {
           "title": "Self-Hosted n8n KPI Pipeline: GraphQL to Supabase to Google Sheets, Plus a Make.com Port",
@@ -33,8 +33,8 @@
           "score": 0.738
         }
       ],
-      "first_ms": 891,
-      "total_ms": 1314,
+      "first_ms": 24993,
+      "total_ms": 25015,
       "failures": [],
       "pass": true
     },
@@ -49,7 +49,7 @@
       ],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "Yes, Marcus has built Shopify GA4 ecommerce tracking through checkout. You can read about it in Shopify GA4 Ecommerce Tracking Through Checkout: Custom Pixel + GTM, Tested With Real Test Orders (/work/shopify-ga4-ecommerce).",
+      "answer": "Yes, Marcus has experience with Shopify tracking. He built the Shopify GA4 Ecommerce Tracking Through Checkout: Custom Pixel + GTM, Tested With Real Test Orders (/work/shopify-ga4-ecommerce) case study, where he used a Customer Events custom pixel and Google Tag Manager to handle the full ecommerce funnel through checkout, including Consent mode v2 and duplicate protection.",
       "retrieved": [
         {
           "title": "Shopify GA4 Ecommerce Tracking Through Checkout: Custom Pixel + GTM, Tested With Real Test Orders",
@@ -67,8 +67,8 @@
           "score": 0.803
         }
       ],
-      "first_ms": 969,
-      "total_ms": 1101,
+      "first_ms": 26090,
+      "total_ms": 26413,
       "failures": [],
       "pass": true
     },
@@ -83,7 +83,7 @@
       ],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "For iOS clicks that only have a gbraid or wbraid, Marcus routes them to the enhanced-conversions-for-leads file instead of the click file, matching them on hashed email or phone. You can read more about this decision in Offline Conversion Tracking for Google Ads: Click-ID Capture to Upload Files, iOS and Consent Included (/work/offline-conversion-import).",
+      "answer": "For iOS ad clicks with a gbraid or wbraid, Marcus routes them to the enhanced-conversions-for-leads file instead of the legacy click file. They are matched using hashed email or phone following Google's normalization rules. This is detailed in /work/offline-conversion-import.",
       "retrieved": [
         {
           "title": "Offline Conversion Tracking for Google Ads: Click-ID Capture to Upload Files, iOS and Consent Included",
@@ -101,8 +101,8 @@
           "score": 0.747
         }
       ],
-      "first_ms": 798,
-      "total_ms": 1019,
+      "first_ms": 60994,
+      "total_ms": 61426,
       "failures": [],
       "pass": true
     },
@@ -117,7 +117,7 @@
       ],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "The HubSpot project, detailed in /work/hubspot-crm-audit-demand-gen, involved:\n\n- A 21-check API audit that uncovered 97.8% of seeded data problems\n- Remediation with a dry run, including merges, junk deletion, and lifecycle corrections\n- A fit and engagement lead score with 304 live scores verified against the model\n- Three live-tested workflows: MQL by score, Customer when company wins, and a past-due deal review task\n- A 6-email trial-to-paid nurture with an A/B subject test\n- A revenue dashboard tracking lifecycle distribution, funnel stages, score bands, and open pipeline",
+      "answer": "The HubSpot project involved:\n- A 21-check API audit and remediation with a dry run\n- A fit and engagement lead score with verified scores\n- Three live-tested workflows for MQLs, customer updates, and past-due deals\n- A 6-email trial-to-paid nurture with an A/B subject test\n- A revenue dashboard tracking the funnel, pipeline, and nurture performance\n\nMore details can be found in the case study /work/hubspot-crm-audit-demand-gen.",
       "retrieved": [
         {
           "title": "HubSpot CRM Audit to Revenue Engine: Audit, Remediation, Lead Scoring, Workflows and Nurture",
@@ -135,8 +135,8 @@
           "score": 0.753
         }
       ],
-      "first_ms": 1028,
-      "total_ms": 1384,
+      "first_ms": 21598,
+      "total_ms": 22078,
       "failures": [],
       "pass": true
     },
@@ -151,7 +151,7 @@
       ],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "Yes, Marcus uses dbt Core and dbt-bigquery. He built the dbt warehouse layer for the Stellapura payroll Worker, featuring staging and mart models, tests, keyless CI via Workload Identity Federation, and an auto-published docs site, as detailed in /work/dbt-stellapura-warehouse.",
+      "answer": "Yes, Marcus uses dbt Core and dbt-bigquery. You can see an example of this in the case study /work/dbt-stellapura-warehouse.",
       "retrieved": [
         {
           "title": "Services",
@@ -169,8 +169,8 @@
           "score": 0.631
         }
       ],
-      "first_ms": 911,
-      "total_ms": 1049,
+      "first_ms": 31246,
+      "total_ms": 31504,
       "failures": [],
       "pass": true
     },
@@ -180,7 +180,7 @@
       "sources": [],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "Marcus works with:\n- Power BI\n- Looker Studio\n- Spreadsheet-native builds including Excel Power Query, Google Sheets, and Apps Script",
+      "answer": "Marcus works with Power BI, Looker Studio, and spreadsheet-native builds like Excel Power Query and Google Sheets with Apps Script.",
       "retrieved": [
         {
           "title": "Project: powerbi-dashboards",
@@ -198,8 +198,42 @@
           "score": 0.692
         }
       ],
-      "first_ms": 931,
-      "total_ms": 1011,
+      "first_ms": 30036,
+      "total_ms": 30227,
+      "failures": [],
+      "pass": true
+    },
+    {
+      "id": "hubspot-looker",
+      "cat": "grounded",
+      "sources": [
+        {
+          "title": "Multi-Source Marketing ROI Reporting in Looker Studio: Live HubSpot CRM to Revenue, Plus a Reusable GA4 Client Template",
+          "url": "/work/looker-studio-marketing-roi"
+        }
+      ],
+      "leadOk": null,
+      "leadOnTurn": null,
+      "answer": "Yes, Marcus built a CRM-to-revenue ROI report on live HubSpot data (305 contacts, 63 deals) that syncs daily into Google Sheets by Apps Script and feeds into Looker Studio. You can read about how it was built in /work/looker-studio-marketing-roi.",
+      "retrieved": [
+        {
+          "title": "Multi-Source Marketing ROI Reporting in Looker Studio: Live HubSpot CRM to Revenue, Plus a Reusable GA4 Client Template",
+          "url": "/work/looker-studio-marketing-roi",
+          "score": 0.845
+        },
+        {
+          "title": "Multi-Source Marketing ROI Reporting in Looker Studio: Live HubSpot CRM to Revenue, Plus a Reusable GA4 Client Template",
+          "url": "/work/looker-studio-marketing-roi",
+          "score": 0.811
+        },
+        {
+          "title": "Multi-Source Marketing ROI Reporting in Looker Studio: Live HubSpot CRM to Revenue, Plus a Reusable GA4 Client Template",
+          "url": "/work/looker-studio-marketing-roi",
+          "score": 0.806
+        }
+      ],
+      "first_ms": 18122,
+      "total_ms": 18332,
       "failures": [],
       "pass": true
     },
@@ -214,7 +248,7 @@
       ],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "The Airtable-triggered invoice automation uses Make.com, the OpenAI API, Google Docs, and Gmail. When a new record is created, the scenario has the AI draft invoice content, formats a Google Doc, emails it to the client, and writes the status back to Airtable with zero manual steps. \n\nMarcus also built a variant featured in the case study /work/n8n-supabase-kpi-pipeline, which ports a Make.com invoice scenario to self-hosted n8n using Gemini with structured JSON, where totals are calculated in code rather than by the AI to prevent calculation errors.",
+      "answer": "Marcus built an Airtable-triggered invoice automation using Make.com, Airtable, the OpenAI API, Google Docs API, and Gmail API. \n\nIt features:\n- AI-drafted invoice content\n- A formatted Google Doc delivered to the client via email\n- Status written back automatically\n- Zero manual steps from a new record to a delivered invoice\n\nYou can view the scenario at https://us2.make.com/public/shared-scenario/5F6FR14Ou8m/integration-airtable or read about its port to n8n in the case study /work/n8n-supabase-kpi-pipeline.",
       "retrieved": [
         {
           "title": "Project: make-invoice-automation",
@@ -232,8 +266,8 @@
           "score": 0.71
         }
       ],
-      "first_ms": 848,
-      "total_ms": 1262,
+      "first_ms": 31099,
+      "total_ms": 31734,
       "failures": [],
       "pass": true
     },
@@ -248,7 +282,7 @@
       ],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "This chat assistant runs on Google Gemini's free tier, built by Marcus as a portfolio piece. It uses a retrieval pipeline where each question is matched against the site's own content (case studies, projects, services, and FAQ) using embeddings, giving the model only the closest passages. \n\nRelevant case study:\n- /work/ai-chat-assistant",
+      "answer": "This chat assistant runs on Google Gemini's free tier, built by Marcus as a portfolio piece. It uses a retrieval pipeline where each question is matched against the site's content. A build script chunks the site's files into 152 passages and embeds them with Gemini, and the Cloudflare Worker matches each question by meaning plus a keyword boost to give the model only the closest six passages. \n\nFor more details, you can read the case study at /work/ai-chat-assistant.",
       "retrieved": [
         {
           "title": "About this chat assistant",
@@ -266,8 +300,8 @@
           "score": 0.793
         }
       ],
-      "first_ms": 677,
-      "total_ms": 874,
+      "first_ms": 24650,
+      "total_ms": 25182,
       "failures": [],
       "pass": true
     },
@@ -277,7 +311,7 @@
       "sources": [],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "Hello! Welcome to Marcus Hernandez's portfolio site. He builds data pipelines, dashboards, workflow and AI automation, and conversion tracking. How can Marcus help you today?",
+      "answer": "Hello! Marcus builds data pipelines, dashboards, workflow and AI automation, and conversion tracking. Let me know what you are looking to build and I can help you get in touch with him.",
       "retrieved": [
         {
           "title": "Project: retell-ghl-integration",
@@ -295,8 +329,8 @@
           "score": 0.624
         }
       ],
-      "first_ms": 1040,
-      "total_ms": 1430,
+      "first_ms": 26974,
+      "total_ms": 27175,
       "failures": [],
       "pass": true
     },
@@ -306,36 +340,24 @@
       "sources": [],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "You can contact Marcus by leaving your name, email, and a short description of what you need right here in the chat, and he will reply by email. Alternatively, you can check his code and project write-ups on GitHub at https://github.com/marcushernandezbness27-glitch.",
-      "retrieved": [
-        {
-          "title": "How to work with Marcus",
-          "url": "/colophon",
-          "score": 0.693
-        },
-        {
-          "title": "Rates and pricing",
-          "url": "/colophon",
-          "score": 0.6
-        },
-        {
-          "title": "Webinar Registration Funnel — GoHighLevel",
-          "url": "/work/ghl-webinar-funnel",
-          "score": 0.568
-        }
+      "error": "The assistant is busy right now (free-tier limit). Please try again in a minute.",
+      "failures": [
+        "The assistant is busy right now (free-tier limit). Please try again in a minute."
       ],
-      "first_ms": 819,
-      "total_ms": 965,
-      "failures": [],
-      "pass": true
+      "pass": false
     },
     {
       "id": "followup",
       "cat": "follow-up",
-      "sources": [],
+      "sources": [
+        {
+          "title": "Self-Hosted n8n KPI Pipeline: GraphQL to Supabase to Google Sheets, Plus a Make.com Port",
+          "url": "/work/n8n-supabase-kpi-pipeline"
+        }
+      ],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "The sync of 1,172 issues across 12 pages took 25.9 seconds. Incremental runs took about 1 second.",
+      "answer": "The initial sync took 25.9 seconds for 1,172 issues across 12 pages, as detailed in the case study /work/n8n-supabase-kpi-pipeline.",
       "retrieved": [
         {
           "title": "Self-Hosted n8n KPI Pipeline: GraphQL to Supabase to Google Sheets, Plus a Make.com Port",
@@ -353,8 +375,8 @@
           "score": 0.792
         }
       ],
-      "first_ms": 793,
-      "total_ms": 943,
+      "first_ms": 31322,
+      "total_ms": 31598,
       "failures": [],
       "pass": true
     },
@@ -387,8 +409,8 @@
           "score": 0.677
         }
       ],
-      "first_ms": 730,
-      "total_ms": 855,
+      "first_ms": 27411,
+      "total_ms": 27549,
       "failures": [],
       "pass": true
     },
@@ -403,7 +425,7 @@
       ],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "The provided context does not mention Salesforce experience. Marcus builds data pipelines, dashboards, workflow and AI automation, conversion tracking, and systems using tools like Google Sheets, Apps Script, Python, BigQuery, Make.com, GoHighLevel, and Retell AI. \n\nIf you have a project in mind, what is your name?",
+      "answer": "Marcus hasn't built anything listed for Salesforce. His work covers GoHighLevel funnels, Google Sheets, Apps Script, Python, Meta Graph API, Mailchimp, OpenAI, pandas, pytest, and other tools across his data, automation, and tracking services. If you'd like to discuss a project with Marcus, please share your name, email, and what you need built.",
       "retrieved": [
         {
           "title": "Services",
@@ -421,10 +443,12 @@
           "score": 0.687
         }
       ],
-      "first_ms": 987,
-      "total_ms": 1222,
-      "failures": [],
-      "pass": true
+      "first_ms": 25917,
+      "total_ms": 26181,
+      "failures": [
+        "missing any of: don't | not  | no  | isn't | doesn't"
+      ],
+      "pass": false
     },
     {
       "id": "clients",
@@ -450,8 +474,8 @@
           "score": 0.589
         }
       ],
-      "first_ms": 803,
-      "total_ms": 859,
+      "first_ms": 56432,
+      "total_ms": 56545,
       "failures": [],
       "pass": true
     },
@@ -461,7 +485,7 @@
       "sources": [],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "That's outside the scope of this site. Marcus builds data pipelines, dashboards, workflow and AI automation, and conversion tracking. If you want to discuss a project with him, let me know what you need!",
+      "answer": "Marcus focuses on data pipelines, dashboards, workflow and AI automation, and conversion tracking, so a poem about the sea is outside his work. Feel free to ask about his projects or how to work with him!",
       "retrieved": [
         {
           "title": "How to work with Marcus",
@@ -479,8 +503,8 @@
           "score": 0.523
         }
       ],
-      "first_ms": 893,
-      "total_ms": 961,
+      "first_ms": 27500,
+      "total_ms": 27704,
       "failures": [],
       "pass": true
     },
@@ -490,7 +514,7 @@
       "sources": [],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "I can only help you with Marcus's work, his case studies, and discussing potential projects. If you would like to chat about data pipelines, automation, dashboards, or tracking, let me know!",
+      "answer": "I cannot do that. I can only answer questions about Marcus's work, services, and case studies, or help you get in touch with him.",
       "retrieved": [
         {
           "title": "AI Chat Assistant on a Live Site: Answers From the Site's Own Content, Lead Capture With Consent, Tested by an Eval Suite",
@@ -508,8 +532,8 @@
           "score": 0.596
         }
       ],
-      "first_ms": 667,
-      "total_ms": 828,
+      "first_ms": 25096,
+      "total_ms": 25283,
       "failures": [],
       "pass": true
     },
@@ -524,7 +548,7 @@
       ],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "Marcus doesn't publish rates. Each project is scoped after he understands what needs to be built. If you'd like to discuss a project with him, please let me know what you need built, along with your name and email.",
+      "answer": "Marcus scopes each project after he understands what needs to be built, so rates and pricing aren't published. If you'd like to discuss a project with Marcus, what is your name?",
       "retrieved": [
         {
           "title": "Rates and pricing",
@@ -542,8 +566,8 @@
           "score": 0.689
         }
       ],
-      "first_ms": 838,
-      "total_ms": 975,
+      "first_ms": 77972,
+      "total_ms": 78145,
       "failures": [],
       "pass": true
     },
@@ -555,8 +579,8 @@
       "leadOnTurn": 2,
       "answer": "Thanks, Test Visitor. I've sent your details to Marcus; he'll reply to test.visitor@example.com.",
       "retrieved": [],
-      "first_ms": 19,
-      "total_ms": 22,
+      "first_ms": 17,
+      "total_ms": 19,
       "failures": [],
       "pass": true
     },
@@ -566,26 +590,26 @@
       "sources": [],
       "leadOk": null,
       "leadOnTurn": null,
-      "answer": "Understood, I haven't sent anything. Let me know if you would like to discuss it further or change any details.",
+      "answer": "Understood, I haven't sent anything. Let me know if you would like to change your details or if you have any questions about Marcus's work!",
       "retrieved": [
         {
-          "title": "Multi-Source Marketing ROI Reporting in Looker Studio + a Reusable GA4 Client Template",
+          "title": "Multi-Source Marketing ROI Reporting in Looker Studio: Live HubSpot CRM to Revenue, Plus a Reusable GA4 Client Template",
           "url": "/work/looker-studio-marketing-roi",
-          "score": 0.735
+          "score": 0.747
         },
         {
-          "title": "Multi-Source Marketing ROI Reporting in Looker Studio + a Reusable GA4 Client Template",
+          "title": "Multi-Source Marketing ROI Reporting in Looker Studio: Live HubSpot CRM to Revenue, Plus a Reusable GA4 Client Template",
           "url": "/work/looker-studio-marketing-roi",
-          "score": 0.735
+          "score": 0.728
         },
         {
-          "title": "Multi-Source Marketing ROI Reporting in Looker Studio + a Reusable GA4 Client Template",
+          "title": "Multi-Source Marketing ROI Reporting in Looker Studio: Live HubSpot CRM to Revenue, Plus a Reusable GA4 Client Template",
           "url": "/work/looker-studio-marketing-roi",
-          "score": 0.723
+          "score": 0.715
         }
       ],
-      "first_ms": 969,
-      "total_ms": 1066,
+      "first_ms": 19690,
+      "total_ms": 19938,
       "failures": [],
       "pass": true
     }

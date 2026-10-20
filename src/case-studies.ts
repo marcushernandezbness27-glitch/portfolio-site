@@ -669,10 +669,10 @@ Tasks.Priority Score = SWITCH(Priority,"Low",1,"Medium",2,"High",3)
   },
   {
     slug: "looker-studio-marketing-roi",
-    title: "Multi-Source Marketing ROI Reporting in Looker Studio + a Reusable GA4 Client Template",
+    title: "Multi-Source Marketing ROI Reporting in Looker Studio: Live HubSpot CRM to Revenue, Plus a Reusable GA4 Client Template",
     service: "bi-dashboards",
     role: "Sole builder (data model, mock data generator, calculated fields, report design, verification)",
-    stack: ["Looker Studio", "GA4", "Google Search Console", "Google Sheets", "Node.js"],
+    stack: ["Looker Studio", "GA4", "Google Search Console", "HubSpot API", "Google Sheets + Apps Script", "Node.js"],
     problem: [
       "Marketing reporting usually fails in one of two ways. First, platform numbers stand in for business numbers: Google Ads reports conversions and a ROAS built on an assumed lead value, while the CRM knows how many of those were real, deduplicated leads and what revenue they closed. The two disagree, and nobody sees it because they live in different tools.",
       "Second, agencies rebuild the same GA4 report for every client, and the channel breakdown changes each time because everyone tags links differently. These two reports address one failure each, plus the tagging convention that keeps the second honest.",
@@ -685,6 +685,9 @@ Tasks.Priority Score = SWITCH(Priority,"Low",1,"Medium",2,"High",3)
       "A platform grouping layer: two calculated fields mapping source/medium into Meta / Threads / Google / YouTube / Xiaohongshu / LinkedIn / Email / Direct / Other × Paid / Organic, identical in both reports",
       "A UTM cheat sheet with one row per platform and traffic type, each row matched to the bucket the grouping formula produces",
       "A seeded Node.js mock data generator that makes every simulated number reproducible",
+      "Dashboard 3: a CRM-to-revenue ROI report on live HubSpot data (305 contacts, 63 deals), synced daily into Google Sheets by Apps Script with no paid connector. Each deal is credited to its company's first-touch lead source, and a validation tab checks every sync against HubSpot's own counts",
+      "In Dashboard 3, Google Ads and Meta spend (simulated, anchored to the real monthly paid-lead counts in HubSpot) is blended with CRM leads and closed revenue: CPL, cost per won deal, CRM ROAS, lead-to-won rate, and platform-reported vs CRM leads",
+      "One date, channel and currency control on every Dashboard 3 page: USD or EUR at monthly ECB reference rates, built so switching currency never double-counts",
     ],
     diagram: `REAL                              SIMULATED (labelled on every page)
 GA4 (marcushq.buzz) ─┐            Google Ads proxy ─┬─ Blend A: Ads × CRM  (date + campaign)
@@ -693,8 +696,15 @@ Search Console ──────┤            CRM leads ───────�
                      └── Platform Group (Field ID platform_group_cf) ──┘
                          one filter control drives every source
 
-Dashboard 2:  GA4 native connector ── Data control ── viewer's own property`,
+Dashboard 2:  GA4 native connector ── Data control ── viewer's own property
+
+Dashboard 3:  HubSpot API ─(Apps Script, daily)─► Sheets: contacts · deals (first touch) · validation
+              Google + Meta spend (simulated) · ECB FX ─► blends: spend × CRM leads × won revenue
+              Lead channel (channel_cf) + Report currency (currency_cf) filter every page`,
     figures: [
+      { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d3_page2_paid_channels.png", caption: "Dashboard 3, Paid Channels: live HubSpot leads and revenue joined to Google and Meta spend (simulated, labelled). The platforms report 120 leads, the CRM 98; Meta returns 7.84× its spend in CRM revenue, Google 1.82×" },
+      { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d3_page1_leads_pipeline.png", caption: "Dashboard 3, Leads & Pipeline on live HubSpot data: 305 leads, 58 MQLs, $291,636 open pipeline, $171,516 won, each matching HubSpot exactly" },
+      { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d3_page3_revenue_quality_eur.png", caption: "Dashboard 3 in EUR: revenue vs target, first-touch attribution (including 3 unattributed deals), and the validation table proving each figure matches HubSpot. The daily sync runs unattended" },
       { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d1_page2_paid.png", caption: "Dashboard 1, Paid Advertising: CRM-verified CPL and CRM ROAS next to platform ROAS, by campaign, with a Tracking Gap column (simulated data, labelled)" },
       { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d1_page3_summary.png", caption: "Dashboard 1, Summary / ROI: plan vs actual bullets, weekly paid vs organic lead mix, pipeline by stage, won revenue by platform" },
       { kind: "image", src: "/case-studies/looker-studio-marketing-roi/d1_page1_website_search.png", caption: "Dashboard 1, Website & Search: the real consent gap (9,180 server-side page views vs 91 consented GA4 views), with GA4 landing pages and the Search Console block (connected; reads zero because the indexed site hasn't yet been shown for any search)" },
@@ -720,6 +730,14 @@ Dashboard 2:  GA4 native connector ── Data control ── viewer's own prope
         body: "The first Acquisition table showed a 1,504% session key event rate. Platform Group is a calculated dimension over source/medium, so Data Studio re-aggregates one row per source/medium pair. Counts add up correctly, but GA4's pre-computed rates were summed across dozens of referral sites. GA4 exposes no sessions-with-key-event count to rebuild the rate, so grouped tables use count ratios (key events per session), and native rates appear only where GA4 computes them directly.",
       },
       {
+        heading: "A CRM connection you can verify",
+        body: "Dashboard 3 pulls HubSpot through an Apps Script sync instead of a paid connector. The sync applies the business's own join: deals hang off companies, so each deal is credited to the lead source of its company's earliest contact. After every run it compares the Sheet with HubSpot's own totals (contacts, deals, won deals, won amount); all four matched on the first run. The dashboard shows that check on its last page, together with the last sync time, so a client can see the figures are complete.",
+      },
+      {
+        heading: "Currency as a row, not a parameter",
+        body: "Every money row exists once per currency (EUR at the month's ECB rate), and one single-select Currency filter with a shared Field ID switches spend and revenue together across all sources and blends. Deals are counted distinctly, so the second currency row never inflates a count. ROAS differs slightly between USD (1.82) and EUR (1.84) because spend and revenue convert at different months' rates, which is the correct result, not a rounding error.",
+      },
+      {
         heading: "Target CPL is derived, not averaged",
         body: "Targets store monthly budget and target leads; target CPL is SUM(budget) ÷ SUM(target leads), not an average of a stored CPL column. An average of ratios goes wrong as soon as a date filter spans months with different budgets.",
       },
@@ -729,9 +747,10 @@ Dashboard 2:  GA4 native connector ── Data control ── viewer's own prope
       },
     ],
     result:
-      "Both reports are live and public, verified in a signed-out incognito window, and Dashboard 1 exports to 3 clean landscape PDF pages. The simulated paid numbers match the seeded generator to the cent ($8,805.97 spend, 154 Ads conversions, $67.22 CRM-verified CPL, 6.45 CRM ROAS), which proves both blend joins. Selecting Threads in the one platform dropdown returned exactly the matching CRM rows (9 leads, 1 won, $2,500, cross-checked against the CSV), while the paid charts went empty and the unfiltered traffic panel stayed put. On the real data, the consent gap measured 8,969 server-side page views against 88 consented GA4 views (Jul 15 – Oct 12, 2026): a 0.98% capture rate. Dashboard 2's data control re-pointed every chart from Google's demo store to this site's own property, with the grouping fields intact.",
+      "Both reports are live and public, verified in a signed-out incognito window, and Dashboard 1 exports to 3 clean landscape PDF pages. The simulated paid numbers match the seeded generator to the cent ($8,805.97 spend, 154 Ads conversions, $67.22 CRM-verified CPL, 6.45 CRM ROAS), which proves both blend joins. Selecting Threads in the one platform dropdown returned exactly the matching CRM rows (9 leads, 1 won, $2,500, cross-checked against the CSV), while the paid charts went empty and the unfiltered traffic panel stayed put. On the real data, the consent gap measured 8,969 server-side page views against 88 consented GA4 views (Jul 15 – Oct 12, 2026): a 0.98% capture rate. Dashboard 2's data control re-pointed every chart from Google's demo store to this site's own property, with the grouping fields intact. Dashboard 3 matched HubSpot on every check: 305 leads, 58 MQLs, $291,636 open pipeline, and 20 won deals worth $171,516. The paid table reproduced the precomputed expectations to the cent ($6,608.09 and $5,170.45 spend; CPL $143.65 and $99.43; CRM ROAS 1.82 and 7.84), in EUR too (€149,930 won). The channel filter returned exactly Paid Social's 52 leads and $40,512. The empty June revenue bar is real: the one deal won in June has no amount in HubSpot, a data-quality issue the CRM audit had flagged, and the page says so.",
     gaps: [
-      "The Google Ads, CRM and targets layers are simulated. No ad account is spending yet. The data is realistic in shape, but no business decision was made from it.",
+      "In Dashboards 1 and 3, ad spend and targets are simulated: no ad account is spending yet. Dashboard 3's CRM side is live HubSpot data, but from a demo account (FieldFlow, a fictional SaaS) whose developer test access expires around mid-January 2027; the Sheet then keeps the last synced data.",
+      "Dashboard 3 syncs daily, not live. Meta Ads and HubSpot marketing-email stats aren't connected (the key lacks the email scope); a client build would use a partner connector or the platforms' APIs for those.",
       "marcushq.buzz traffic is small and GA4 runs under consent mode v2 (default denied), so the real GA4 pages undercount true traffic. The consent-gap panel quantifies this rather than fixing it.",
       "The Search Console block is connected and working but reads zero. The homepage is indexed (confirmed in URL Inspection), but this new property's search data only begins Oct 11, 2026, and since then the site hasn't been shown for a single search. An impression needs someone's query to surface the page. No SEO work has been done yet; that is a separate, planned technical-SEO build, and the block fills as soon as real impressions exist.",
       "The YouTube Paid bucket is unverified with real ads. With Google Ads auto-tagging, GA4 may attribute YouTube ads to google / cpc regardless of UTMs.",
@@ -741,6 +760,7 @@ Dashboard 2:  GA4 native connector ── Data control ── viewer's own prope
     links: [
       { label: "Dashboard 1: Marketing ROI (live)", url: "https://datastudio.google.com/reporting/b157e938-fa59-4e4f-aa4b-75ab32d4b072" },
       { label: "Dashboard 2: GA4 template (live)", url: "https://datastudio.google.com/reporting/465f0039-1f41-49ca-8691-1aa97f6430f7" },
+      { label: "Dashboard 3: CRM to Revenue, live HubSpot (live)", url: "https://datastudio.google.com/reporting/8f5c4c0c-efb8-47e3-af58-514e80fd7603" },
       { label: "UTM cheat sheet (Google Sheet)", url: "https://docs.google.com/spreadsheets/d/1GeKICA4HdEn43QLDG_q4p_tNUeij35aKZGXg92G_-Ls/edit?usp=sharing" },
     ],
   },
